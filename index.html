@@ -95,10 +95,7 @@
     </header>
 
     <!-- Statuslinje for synkronisering -->
-    <div id="sync-banner" class="bg-[#34373d] border-b border-zinc-700/70 px-4 py-1.5 text-center text-xs text-sky-300 flex items-center justify-center gap-2">
-        <i class="fa-solid fa-circle-notch fa-spin text-sky-400"></i>
-        <span>Kobler til database og laster inn stevnedata...</span>
-    </div>
+    <div id="sync-banner" class="hidden"></div>
 
     <!-- Hovedinnhold (2x2 Grid på desktop) -->
     <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -236,13 +233,13 @@
                                 <div class="grid grid-cols-2 gap-3">
                                     <div>
                                         <label class="block text-xs font-medium text-zinc-300 mb-1.5">Kjønn</label>
-                                        <select id="skater-gender" onchange="calculateAgeGroup()" class="w-full bg-[#232529] border border-zinc-600 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                                        <select id="skater-gender" onchange="calculateAgeGroup()" class="w-full h-[42px] bg-[#232529] border border-zinc-600 text-white rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
                                             <option value="M">Mann</option>
                                             <option value="K">Kvinne</option>
                                         </select>
                                     </div>
-                                    <div class="pb-1">
-                                        <label class="flex items-center gap-2.5 text-xs font-medium text-zinc-100 cursor-pointer bg-[#232529] border border-zinc-600 rounded-lg px-3 py-2.5">
+                                    <div>
+                                        <label class="flex items-center gap-2.5 h-[42px] text-xs font-medium text-zinc-100 cursor-pointer bg-[#232529] border border-zinc-600 rounded-lg px-3">
                                             <input type="checkbox" id="skater-master" onchange="calculateAgeGroup()" class="w-4 h-4 rounded bg-zinc-700 border-zinc-500 text-sky-400 focus:ring-sky-400 accent-sky-400">
                                             <span>Master</span>
                                         </label>
@@ -540,14 +537,13 @@
                 currentUser = auth.currentUser;
                 if (!currentUser) return;
 
-                syncBanner.className = "bg-emerald-50 border-b border-emerald-200 px-4 py-1.5 text-center text-xs text-emerald-800 flex items-center justify-center gap-2";
-                syncBanner.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-600"></i><span>Tilkoblet skyen – endringer lagres automatisk</span>`;
+                syncBanner.className = "bg-emerald-950/60 border-b border-emerald-800/70 px-4 py-1.5 text-center text-xs text-emerald-300 flex items-center justify-center gap-2";
+                syncBanner.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-400"></i><span>Tilkoblet skyen – endringer lagres automatisk</span>`;
 
                 setupListeners();
             } catch (err) {
                 console.warn("Firebase ikke tilgjengelig, bruker lokal tilstand:", err.message);
-                syncBanner.className = "bg-slate-100 border-b border-slate-200 px-4 py-1.5 text-center text-xs text-sky-800 flex items-center justify-center gap-2";
-                syncBanner.innerHTML = `<i class="fa-solid fa-database text-sky-600"></i><span>Lokal demo-modus aktiv – alle funksjoner virker</span>`;
+                syncBanner.className = "hidden";
                 renderAll();
             }
         }
