@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="no" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Løpspåmelding</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #141414; /* Mørk grå bakgrunn */
+            color: #e5e5e5;
+        }
+        /* Tilpasset mørkt rullefelt for lister */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #1f1f1f;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #404040;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #525252;
+        }
+        /* Toast animasjon */
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideInRight 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Topplinje (Navbar) -->
+    <header class="bg-[#0a0a0a] text-white sticky top-0 z-30 shadow-lg border-b border-neutral-800">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            
+            <!-- Venstre: Logo -->
+            <div class="flex items-center gap-3 shrink-0">
+                <div class="bg-[#38bdf8] text-neutral-950 w-9 h-9 rounded-lg flex items-center justify-center shadow-md shadow-sky-500/20">
+                    <i class="fa-solid fa-skating text-lg"></i>
+                </div>
+                <div class="flex flex-col justify-center leading-none">
+                    <span class="font-bold tracking-wide text-base sm:text-lg text-white">Løpspåmelding</span>
+                    <span class="text-[10px] tracking-[0.15em] text-sky-400 mt-0.5 uppercase font-semibold">Terminliste &amp; Påmelding</span>
+                </div>
+            </div>
+
+            <!-- Midten: Brukerinfo -->
+            <div class="hidden md:flex items-center gap-3 bg-neutral-900 px-3.5 py-1.5 rounded-full border border-neutral-700/80">
+                <img id="nav-avatar" src="https://placehold.co/64x64/38bdf8/0a0a0a?text=LI" alt="Avatar" class="w-7 h-7 rounded-full object-cover border border-sky-400">
+                <div class="text-sm">
+                    <span id="nav-username" class="font-semibold text-neutral-100">Lucas Icasatti</span>
+                    <span class="text-neutral-400 text-xs ml-1">[<span class="text-sky-400 font-medium">Løper / NOR</span>]</span>
+                </div>
+            </div>
+
+            <!-- Høyre: Handlinger -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="scrollToSkaters()" class="flex items-center gap-1.5 text-sm text-neutral-300 hover:text-sky-400 font-medium p-2 rounded-lg hover:bg-neutral-800 transition-colors" title="Profil">
+                    <i class="fa-regular fa-user text-base"></i>
+                    <span class="hidden sm:inline">Profil</span>
+                </button>
+                
+                <button onclick="openModal('messages-modal')" class="relative flex items-center gap-1.5 text-sm text-neutral-300 hover:text-sky-400 font-medium p-2 rounded-lg hover:bg-neutral-800 transition-colors" title="Meldinger">
+                    <div class="relative">
+                        <i class="fa-regular fa-envelope text-base"></i>
+                        <span id="msg-badge" class="absolute -top-1.5 -right-2 bg-sky-400 text-neutral-950 text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full shadow-sm">1</span>
+                    </div>
+                    <span class="hidden sm:inline">Meldinger</span>
+                </button>
+
+                <button onclick="handleLogoutClick()" class="flex items-center gap-1.5 text-sm text-neutral-300 hover:text-rose-300 font-medium p-2 rounded-lg hover:bg-rose-950/50 transition-colors" title="Logg ut">
+                    <i class="fa-solid fa-arrow-right-from-bracket text-base"></i>
+                    <span class="hidden sm:inline">Logg ut</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Statuslinje for synkronisering -->
+    <div id="sync-banner" class="bg-neutral-900/90 border-b border-neutral-800 px-4 py-1.5 text-center text-xs text-sky-300 flex items-center justify-center gap-2">
+        <i class="fa-solid fa-circle-notch fa-spin text-sky-400"></i>
+        <span>Kobler til database og laster inn stevnedata...</span>
+    </div>
+
+    <!-- Hovedinnhold (2x2 Grid på desktop) -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- ØVERST TIL VENSTRE: Mine løp (5 kolonner på desktop) -->
+            <section class="lg:col-span-5 bg-[#1f1f1f] rounded-2xl shadow-lg border border-neutral-800 flex flex-col overflow-hidden">
+                <div class="p-5 pb-3 flex items-start justify-between border-b border-neutral-800">
+                    <div>
+                        <h2 class="text-xl font-bold text-white">Mine løp</h2>
+                        <p class="text-xs text-neutral-400 mt-0.5">Løp du er påmeldt</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="relative">
+                            <select id="my-comp-filter" onchange="renderMyCompetitions()" class="appearance-none bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-medium rounded-lg pl-7 pr-6 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer">
+                                <option value="all">Alle</option>
+                                <option value="checked_in">Innsjekket</option>
+                                <option value="pending">Venter innsjekk</option>
+                            </select>
+                            <i class="fa-solid fa-filter text-neutral-400 text-[10px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <i class="fa-solid fa-chevron-down text-neutral-400 text-[9px] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabellhode -->
+                <div class="bg-neutral-900/80 px-5 py-2.5 border-b border-neutral-800 text-[11px] font-semibold uppercase tracking-wider text-neutral-400 flex justify-between">
+                    <span>Navn på løp</span>
+                    <span>Status / Handling</span>
+                </div>
+
+                <!-- Liste over påmeldte løp -->
+                <div id="my-competitions-list" class="divide-y divide-neutral-800/80 flex-1 overflow-y-auto max-h-[380px] custom-scrollbar min-h-[200px]">
+                    <!-- Rendres via JavaScript -->
+                </div>
+            </section>
+
+            <!-- ØVERST TIL HØYRE: Nye løp (7 kolonner på desktop) -->
+            <section class="lg:col-span-7 bg-[#1f1f1f] rounded-2xl shadow-lg border border-neutral-800 flex flex-col overflow-hidden">
+                <div class="p-5 pb-3 flex flex-wrap items-start justify-between gap-3 border-b border-neutral-800">
+                    <div>
+                        <h2 class="text-xl font-bold text-white">Nye løp</h2>
+                        <p class="text-xs text-neutral-400 mt-0.5">Kommende stevner åpne for påmelding (iSonen / Internasjonalt)</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass text-neutral-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="new-comp-search" oninput="renderNewCompetitions()" placeholder="Søk etter løp..." class="bg-neutral-800 border border-neutral-700 text-neutral-100 placeholder-neutral-400 text-xs rounded-lg pl-8 pr-3 py-1.5 w-40 sm:w-48 focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                        <button onclick="openModal('create-comp-modal')" class="bg-[#38bdf8] hover:bg-[#0ea5e9] text-neutral-950 text-xs font-bold px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Nytt løp</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabell -->
+                <div class="overflow-x-auto flex-1 max-h-[420px] custom-scrollbar">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-neutral-900/90 border-b border-neutral-800 text-[11px] font-semibold uppercase tracking-wider text-neutral-400 sticky top-0 z-10">
+                            <tr>
+                                <th class="px-5 py-2.5">Navn på løp</th>
+                                <th class="px-3 py-2.5 whitespace-nowrap">Frist</th>
+                                <th class="px-5 py-2.5 text-right whitespace-nowrap">Påmelding</th>
+                            </tr>
+                        </thead>
+                        <tbody id="new-competitions-list" class="divide-y divide-neutral-800/80 text-sm">
+                            <!-- Rendres via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- NEDERST TIL VENSTRE: Mine løpere (7 kolonner på desktop) -->
+            <section id="skaters-section" class="lg:col-span-7 bg-[#1f1f1f] rounded-2xl shadow-lg border border-neutral-800 flex flex-col overflow-hidden">
+                <div class="p-5 pb-3 flex items-start justify-between border-b border-neutral-800">
+                    <div>
+                        <h2 class="text-xl font-bold text-white">Mine løpere</h2>
+                        <p class="text-xs text-neutral-400 mt-0.5">Løpere du administrerer</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="skater-selector" onchange="selectSkater(this.value)" class="bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                            <!-- Løpere fylles inn via JS -->
+                        </select>
+                        <button onclick="openNewSkaterForm()" class="p-1.5 text-yellow-400 hover:bg-neutral-800 rounded-lg border border-transparent hover:border-neutral-700 transition-colors" title="Legg til ny løper">
+                            <i class="fa-solid fa-user-plus"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Faner -->
+                <div class="flex border-b border-neutral-800 px-5 gap-6 bg-neutral-900/50">
+                    <button id="tab-profile-btn" onclick="switchSkaterTab('profile')" class="py-3 text-sm font-semibold border-b-2 border-yellow-400 text-yellow-400 flex items-center gap-2 transition-colors">
+                        <i class="fa-regular fa-user"></i> Profil
+                    </button>
+                    <button id="tab-extended-btn" onclick="switchSkaterTab('extended')" class="py-3 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-neutral-200 flex items-center gap-2 transition-colors">
+                        <i class="fa-solid fa-gear"></i> Utvidet
+                    </button>
+                </div>
+
+                <!-- Skjema for løper -->
+                <form id="skater-form" onsubmit="saveSkaterProfile(event)" class="p-5 flex-1 flex flex-col justify-between">
+                    
+                    <!-- Fane 1: Profil -->
+                    <div id="tab-profile-content" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="sm:col-span-1 lg:col-span-1">
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">Fornavn <span class="text-yellow-400">*</span></label>
+                            <input type="text" id="skater-firstName" required class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                        </div>
+                        <div class="sm:col-span-1 lg:col-span-2">
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">Etternavn <span class="text-yellow-400">*</span></label>
+                            <input type="text" id="skater-lastName" required class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">Land <span class="text-yellow-400">*</span></label>
+                            <select id="skater-country" required class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                                <!-- Alle land fylles inn via JavaScript -->
+                            </select>
+            <!-- NEDERST: Mine løpere (full bredde på desktop) -->
+            <section id="skaters-section" class="lg:col-span-12 bg-[#1f1f1f] rounded-2xl shadow-lg border border-neutral-800 flex flex-col overflow-hidden">
+                <div class="p-5 pb-3 flex items-start justify-between border-b border-neutral-800">
+                    <div>
+                        <h2 class="text-xl font-bold text-white">Mine løpere</h2>
+                        <p class="text-xs text-neutral-400 mt-0.5">Løpere du administrerer</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="skater-selector" onchange="selectSkater(this.value)" class="bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-400">
+                            <!-- Løpere fylles inn via JS -->
+                        </select>
+                        <button onclick="openNewSkaterForm()" class="p-1.5 text-sky-400 hover:bg-neutral-800 rounded-lg border border-transparent hover:border-neutral-700 transition-colors" title="Legg til ny løper">
+                            <i class="fa-solid fa-user-plus"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Faner -->
+                <div class="flex border-b border-neutral-800 px-5 gap-6 bg-neutral-900/50">
+                    <button id="tab-profile-btn" onclick="switchSkaterTab('profile')" class="py-3 text-sm font-semibold border-b-2 border-sky-400 text-sky-400 flex items-center gap-2 transition-colors">
+                        <i class="fa-regular fa-user"></i> Profil
+                    </button>
+                    <button id="tab-extended-btn" onclick="switchSkaterTab('extended')" class="py-3 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-neutral-200 flex items-center gap-2 transition-colors">
+                        <i class="fa-solid fa-gear"></i> Utvidet
+                    </button>
+                </div>
+
+                <!-- Skjema for løper -->
+                <form id="skater-form" onsubmit="saveSkaterProfile(event)" class="p-5 flex-1 flex flex-col justify-between">
+                    
+                    <!-- Fane 1: Profil -->
+                    <div id="tab-profile-content" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="sm:col-span-1 lg:col-span-1">
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">Fornavn <span class="text-sky-400">*</span></label>
+                            <input type="text" id="skater-firstName" required class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                        <div class="sm:col-span-1 lg:col-span-2">
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">Etternavn <span class="text-sky-400">*</span></label>
+                            <input type="text" id="skater-lastName" required class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">Land <span class="text-sky-400">*</span></label>
+                            <select id="skater-country" required class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                                <!-- Alle land fylles inn via JavaScript -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">Krets / PTSO</label>
+                            <input type="text" id="skater-province" placeholder="F.eks. Agder og Rogaland" class="w-full bg-neutral-800/80 border border-neutral-700 text-white placeholder-neutral-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">Klubb</label>
+                            <input type="text" id="skater-club" placeholder="F.eks. Arendal Sk" class="w-full bg-neutral-800/80 border border-neutral-700 text-white placeholder-neutral-500 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">Fødselsdato <span class="text-sky-400">*</span></label>
+                            <input type="date" id="skater-birthday" onchange="calculateAgeGroup()" required class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">Aldersgruppe</label>
+                            <input type="text" id="skater-ageGroup" readonly class="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm font-semibold text-sky-400 cursor-not-allowed">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-medium text-neutral-300 mb-1">Kjønn</label>
+                                <select id="skater-gender" onchange="calculateAgeGroup()" class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                                    <option value="M">Mann</option>
+                                    <option value="K">Kvinne</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col justify-end pb-2">
+                                <label class="flex items-center gap-2 text-xs font-medium text-neutral-300 cursor-pointer">
+                                    <input type="checkbox" id="skater-master" onchange="calculateAgeGroup()" class="w-4 h-4 rounded bg-neutral-800 border-neutral-600 text-sky-400 focus:ring-sky-400 accent-sky-400">
+                                    <span>Master</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Fane 2: Utvidet -->
+                    <div id="tab-extended-content" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="sm:col-span-2 lg:col-span-3">
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">Lisensnummer (NSF / ISU)</label>
+                            <input type="text" id="skater-license" placeholder="F.eks. NOR-88241" class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">PB 500m</label>
+                            <input type="text" id="skater-pb500" placeholder="00.00" class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">PB 1000m</label>
+                            <input type="text" id="skater-pb1000" placeholder="0:00.00" class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">PB 1500m</label>
+                            <input type="text" id="skater-pb1500" placeholder="0:00.00" class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">PB 3000m</label>
+                            <input type="text" id="skater-pb3000" placeholder="0:00.00" class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-300 mb-1">PB 5000m</label>
+                            <input type="text" id="skater-pb5000" placeholder="0:00.00" class="w-full bg-neutral-800/80 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                    </div>
+
+                    <!-- Knapper -->
+                    <div class="mt-6 pt-4 border-t border-neutral-800 flex items-center justify-end gap-3">
+                        <button type="submit" class="bg-[#38bdf8] hover:bg-[#0ea5e9] text-neutral-950 text-sm font-bold px-5 py-2 rounded-lg shadow-sm transition-colors flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Lagre utøverprofil</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- MODAL: Påmelding til løp -->
+    <div id="register-modal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
+        <div class="bg-[#1f1f1f] border border-neutral-700 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="bg-[#0a0a0a] text-white px-5 py-4 flex justify-between items-center border-b border-neutral-800">
+                <h3 class="font-semibold text-lg">Meld på til løp</h3>
+                <button onclick="closeModal('register-modal')" class="text-neutral-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="confirmRegistration(event)" class="p-5 space-y-4">
+                <input type="hidden" id="reg-comp-id">
+                <div>
+                    <p id="reg-comp-name" class="font-bold text-white text-base"></p>
+                    <p id="reg-comp-meta" class="text-xs text-neutral-400 mt-0.5"></p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-neutral-300 mb-1">Velg løper</label>
+                    <select id="reg-skater-select" required class="w-full bg-neutral-800 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-neutral-300 mb-2">Velg distanser</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="flex items-center gap-2 border border-neutral-700 bg-neutral-800/60 rounded-lg p-2 cursor-pointer hover:bg-neutral-800">
+                            <input type="checkbox" name="distances" value="500m" checked class="w-4 h-4 accent-sky-400 rounded bg-neutral-900 border-neutral-600">
+                            <span class="text-sm font-medium text-neutral-200">500m</span>
+                        </label>
+                        <label class="flex items-center gap-2 border border-neutral-700 bg-neutral-800/60 rounded-lg p-2 cursor-pointer hover:bg-neutral-800">
+                            <input type="checkbox" name="distances" value="1000m" checked class="w-4 h-4 accent-sky-400 rounded bg-neutral-900 border-neutral-600">
+                            <span class="text-sm font-medium text-neutral-200">1000m</span>
+                        </label>
+                        <label class="flex items-center gap-2 border border-neutral-700 bg-neutral-800/60 rounded-lg p-2 cursor-pointer hover:bg-neutral-800">
+                            <input type="checkbox" name="distances" value="1500m" class="w-4 h-4 accent-sky-400 rounded bg-neutral-900 border-neutral-600">
+                            <span class="text-sm font-medium text-neutral-200">1500m</span>
+                        </label>
+                        <label class="flex items-center gap-2 border border-neutral-700 bg-neutral-800/60 rounded-lg p-2 cursor-pointer hover:bg-neutral-800">
+                            <input type="checkbox" name="distances" value="3000m" class="w-4 h-4 accent-sky-400 rounded bg-neutral-900 border-neutral-600">
+                            <span class="text-sm font-medium text-neutral-200">3000m</span>
+                        </label>
+                        <label class="flex items-center gap-2 border border-neutral-700 bg-neutral-800/60 rounded-lg p-2 cursor-pointer hover:bg-neutral-800">
+                            <input type="checkbox" name="distances" value="5000m" class="w-4 h-4 accent-sky-400 rounded bg-neutral-900 border-neutral-600">
+                            <span class="text-sm font-medium text-neutral-200">5000m</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-3 flex justify-end gap-2 border-t border-neutral-800">
+                    <button type="button" onclick="closeModal('register-modal')" class="px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 rounded-lg font-medium">Avbryt</button>
+                    <button type="submit" class="px-5 py-2 text-sm bg-[#38bdf8] hover:bg-[#0ea5e9] text-neutral-950 rounded-lg font-bold shadow-sm transition-colors">Bekreft påmelding</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Opprett nytt løp -->
+    <div id="create-comp-modal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
+        <div class="bg-[#1f1f1f] border border-neutral-700 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="bg-[#0a0a0a] text-white px-5 py-4 flex justify-between items-center border-b border-neutral-800">
+                <h3 class="font-semibold text-lg">Opprett nytt løp</h3>
+                <button onclick="closeModal('create-comp-modal')" class="text-neutral-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="createCompetition(event)" class="p-5 space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-neutral-300 mb-1">Stevnenavn *</label>
+                    <input type="text" id="new-comp-name" required placeholder="F.eks. Arendal Open 2027" class="w-full bg-neutral-800 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-300 mb-1">Land</label>
+                        <select id="new-comp-country" class="w-full bg-neutral-800 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                            <option value="NOR">🇳🇴 Norge</option>
+                            <option value="SWE">🇸🇪 Sverige</option>
+                            <option value="GER">🇩🇪 Tyskland</option>
+                            <option value="NED">🇳🇱 Nederland</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-300 mb-1">Påmeldingsfrist *</label>
+                        <input type="date" id="new-comp-deadline" required class="w-full bg-neutral-800 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-neutral-300 mb-1">Sted / Isbane *</label>
+                    <input type="text" id="new-comp-venue" required placeholder="F.eks. Myra Kunstisbane" class="w-full bg-neutral-800 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-neutral-300 mb-1">Stevnedato(er) *</label>
+                    <input type="text" id="new-comp-date" required placeholder="F.eks. 13. - 14.02.2027" class="w-full bg-neutral-800 border border-neutral-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-neutral-800">
+                    <button type="button" onclick="closeModal('create-comp-modal')" class="px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 rounded-lg">Avbryt</button>
+                    <button type="submit" class="px-5 py-2 text-sm bg-[#38bdf8] hover:bg-[#0ea5e9] text-neutral-950 rounded-lg font-bold shadow-sm">Opprett stevne</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Meldinger -->
+    <div id="messages-modal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
+        <div class="bg-[#1f1f1f] border border-neutral-700 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="bg-[#0a0a0a] text-white px-5 py-4 flex justify-between items-center border-b border-neutral-800">
+                <h3 class="font-semibold text-lg">Meldinger</h3>
+                <button onclick="closeModal('messages-modal')" class="text-neutral-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-3">
+                <div class="bg-neutral-800/80 border border-neutral-700 rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold text-sky-400 uppercase tracking-wide">Arrangør</span>
+                        <span class="text-[11px] text-neutral-400">I dag</span>
+                    </div>
+                    <p class="text-sm text-neutral-200 leading-relaxed">Velkommen til påmeldingsportalen! Husk å sjekke at alle personlige rekorder og lisensnummer stemmer før innsjekk til NM Junior Sprint.</p>
+                </div>
+                <div class="pt-2 flex justify-end">
+                    <button onclick="markMessagesRead()" class="px-4 py-2 text-sm bg-[#38bdf8] hover:bg-[#0ea5e9] text-neutral-950 rounded-lg font-bold transition-colors">Marker som lest</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript & Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        // Komplett liste over verdens land med flagg og landskoder (IOC/ISO)
+        const ALL_COUNTRIES = [
+            { code: 'NOR', name: 'Norge', flag: '🇳🇴' },
+            { code: 'SWE', name: 'Sverige', flag: '🇸🇪' },
+            { code: 'DEN', name: 'Danmark', flag: '🇩🇰' },
+            { code: 'FIN', name: 'Finland', flag: '🇫🇮' },
+            { code: 'NED', name: 'Nederland', flag: '🇳🇱' },
+            { code: 'GER', name: 'Tyskland', flag: '🇩🇪' },
+            { code: 'ARG', name: 'Argentina', flag: '🇦🇷' },
+            { code: 'AFG', name: 'Afghanistan', flag: '🇦🇫' },
+            { code: 'ALB', name: 'Albania', flag: '🇦🇱' },
+            { code: 'ALG', name: 'Algerie', flag: '🇩🇿' },
+            { code: 'AND', name: 'Andorra', flag: '🇦🇩' },
+            { code: 'ANG', name: 'Angola', flag: '🇦🇴' },
+            { code: 'AUS', name: 'Australia', flag: '🇦🇺' },
+            { code: 'AUT', name: 'Østerrike', flag: '🇦🇹' },
+            { code: 'AZE', name: 'Aserbajdsjan', flag: '🇦🇿' },
+            { code: 'BEL', name: 'Belgia', flag: '🇧🇪' },
+            { code: 'BIH', name: 'Bosnia-Hercegovina', flag: '🇧🇦' },
+            { code: 'BLR', name: 'Hviterussland', flag: '🇧🇾' },
+            { code: 'BRA', name: 'Brasil', flag: '🇧🇷' },
+            { code: 'BUL', name: 'Bulgaria', flag: '🇧🇬' },
+            { code: 'CAN', name: 'Canada', flag: '🇨🇦' },
+            { code: 'CHI', name: 'Chile', flag: '🇨🇱' },
+            { code: 'CHN', name: 'Kina', flag: '🇨🇳' },
+            { code: 'COL', name: 'Colombia', flag: '🇨🇴' },
+            { code: 'CRO', name: 'Kroatia', flag: '🇭🇷' },
+            { code: 'CYP', name: 'Kypros', flag: '🇨🇾' },
+            { code: 'CZE', name: 'Tsjekkia', flag: '🇨🇿' },
+            { code: 'EGY', name: 'Egypt', flag: '🇪🇬' },
+            { code: 'ESP', name: 'Spania', flag: '🇪🇸' },
+            { code: 'EST', name: 'Estland', flag: '🇪🇪' },
+            { code: 'ETH', name: 'Etiopia', flag: '🇪🇹' },
+            { code: 'FRA', name: 'Frankrike', flag: '🇫🇷' },
+            { code: 'GBR', name: 'Storbritannia', flag: '🇬🇧' },
+            { code: 'GEO', name: 'Georgia', flag: '🇬🇪' },
+            { code: 'GRE', name: 'Hellas', flag: '🇬🇷' },
+            { code: 'HKG', name: 'Hongkong', flag: '🇭🇰' },
+            { code: 'HUN', name: 'Ungarn', flag: '🇭🇺' },
+            { code: 'IND', name: 'India', flag: '🇮🇳' },
+            { code: 'INA', name: 'Indonesia', flag: '🇮🇩' },
+            { code: 'IRI', name: 'Iran', flag: '🇮🇷' },
+            { code: 'IRL', name: 'Irland', flag: '🇮🇪' },
+            { code: 'ISL', name: 'Island', flag: '🇮🇸' },
+            { code: 'ISR', name: 'Israel', flag: '🇮🇱' },
+            { code: 'ITA', name: 'Italia', flag: '🇮🇹' },
+            { code: 'JPN', name: 'Japan', flag: '🇯🇵' },
+            { code: 'KAZ', name: 'Kasakhstan', flag: '🇰🇿' },
+            { code: 'KEN', name: 'Kenya', flag: '🇰🇪' },
+            { code: 'KOR', name: 'Sør-Korea', flag: '🇰🇷' },
+            { code: 'LAT', name: 'Latvia', flag: '🇱🇻' },
+            { code: 'LTU', name: 'Litauen', flag: '🇱🇹' },
+            { code: 'LUX', name: 'Luxembourg', flag: '🇱🇺' },
+            { code: 'MAR', name: 'Marokko', flag: '🇲🇦' },
+            { code: 'MEX', name: 'Mexico', flag: '🇲🇽' },
+            { code: 'MGL', name: 'Mongolia', flag: '🇲🇳' },
+            { code: 'NZL', name: 'New Zealand', flag: '🇳🇿' },
+            { code: 'PER', name: 'Peru', flag: '🇵🇪' },
+            { code: 'PHI', name: 'Filippinene', flag: '🇵🇭' },
+            { code: 'POL', name: 'Polen', flag: '🇵🇱' },
+            { code: 'POR', name: 'Portugal', flag: '🇵🇹' },
+            { code: 'ROU', name: 'Romania', flag: '🇷🇴' },
+            { code: 'RSA', name: 'Sør-Afrika', flag: '🇿🇦' },
+            { code: 'SGP', name: 'Singapore', flag: '🇸🇬' },
+            { code: 'SLO', name: 'Slovenia', flag: '🇸🇮' },
+            { code: 'SRB', name: 'Serbia', flag: '🇷🇸' },
+            { code: 'SUI', name: 'Sveits', flag: '🇨🇭' },
+            { code: 'SVK', name: 'Slovakia', flag: '🇸🇰' },
+            { code: 'THA', name: 'Thailand', flag: '🇹🇭' },
+            { code: 'TPE', name: 'Kinesisk Taipei', flag: '🇹🇼' },
+            { code: 'TUR', name: 'Tyrkia', flag: '🇹🇷' },
+            { code: 'UKR', name: 'Ukraina', flag: '🇺🇦' },
+            { code: 'USA', name: 'USA', flag: '🇺🇸' },
+            { code: 'UZB', name: 'Usbekistan', flag: '🇺🇿' }
+        ];
+
+        const FLAGS = ALL_COUNTRIES.reduce((acc, c) => { acc[c.code] = c.flag; return acc; }, {});
+
+        const SEED_COMPETITIONS = [
+            { id: 'isn-1', name: 'NM Junior Sprint (iSonen)', country: 'NOR', venue: 'Arendal og omegn kunstisbane', dateStr: '23. - 24.01.2027', deadline: '2027-01-17', deadlineStr: '17.01.2027', expired: false },
+            { id: 'isn-2', name: 'Veteran NM 2027 (iSonen)', country: 'NOR', venue: 'Fosenhallen, Bjugn', dateStr: '23. - 24.01.2027', deadline: '2027-01-17', deadlineStr: '17.01.2027', expired: false },
+            { id: 'isn-3', name: 'Norgescup nr. 5 (iSonen)', country: 'NOR', venue: 'Valle Hovin, Oslo', dateStr: '09. - 10.01.2027', deadline: '2027-01-03', deadlineStr: '03.01.2027', expired: false },
+            { id: 'isn-4', name: 'Gjesteklasse NC 5 (iSonen)', country: 'NOR', venue: 'Valle Hovin, Oslo', dateStr: '09. - 10.01.2027', deadline: '2027-01-03', deadlineStr: '03.01.2027', expired: false },
+            { id: 'isn-5', name: 'ASK-cupen 2027 (iSonen)', country: 'NOR', venue: 'Valle Hovin, Oslo', dateStr: '09.01.2027', deadline: '2027-01-04', deadlineStr: '04.01.2027', expired: false },
+            { id: 'isn-6', name: 'Klubbløp nr. 7 - BØSK (iSonen)', country: 'NOR', venue: 'Fosenhallen, Bjugn', dateStr: '06.01.2027', deadline: '2027-01-06', deadlineStr: '06.01.2027', expired: false },
+            { id: 'c1', name: 'Masters Sprint Games 2027', country: 'SWE', venue: 'Ruddalens Skrinnaroval', dateStr: '06. - 07.02.2027', deadline: '2027-01-31', deadlineStr: '31.01.2027', expired: false },
+            { id: 'isn-7', name: 'Romjulsløpet 2026 - AVLYST (iSonen)', country: 'NOR', venue: 'Arendal', dateStr: '27.12.2026', deadline: '2026-12-20', deadlineStr: '20.12.2026', expired: true },
+            { id: 'isn-8', name: 'Norgescup nr. 4 (iSonen)', country: 'SWE', venue: 'Ruddalens Skrinnaroval, Göteborg', dateStr: '12. - 13.12.2026', deadline: '2026-12-06', deadlineStr: '06.12.2026', expired: true },
+            { id: 'isn-9', name: 'Odalsskøyta 2026 (iSonen)', country: 'NOR', venue: 'Vikingskipet, Hamar', dateStr: '05. - 06.12.2026', deadline: '2026-11-29', deadlineStr: '29.11.2026', expired: true },
+            { id: 'isn-10', name: 'Norgescup nr. 3 (iSonen)', country: 'NOR', venue: 'Fosenhallen, Bjugn', dateStr: '28. - 29.11.2026', deadline: '2026-11-22', deadlineStr: '22.11.2026', expired: true },
+            { id: 'isn-11', name: 'Norgescup nr. 2 (iSonen)', country: 'NOR', venue: 'Vikingskipet, Hamar', dateStr: '14. - 15.11.2026', deadline: '2026-11-08', deadlineStr: '08.11.2026', expired: true },
+            { id: 'isn-12', name: 'Norgescup nr. 1 (iSonen)', country: 'NOR', venue: 'Sørmarka Arena, Stavanger', dateStr: '17. - 18.10.2026', deadline: '2026-10-11', deadlineStr: '11.10.2026', expired: true },
+            { id: 'isn-13', name: 'Stavanger Open (iSonen)', country: 'NOR', venue: 'Sørmarka Arena, Stavanger', dateStr: '03. - 04.10.2026', deadline: '2026-09-27', deadlineStr: '27.09.2026', expired: true },
+            { id: 'c3', name: 'Frillensee Cup', country: 'GER', venue: 'Max Aicher Arena', dateStr: '08. - 09.01.2027', deadline: '2026-12-21', deadlineStr: '21.12.2026', expired: true },
+            { id: 'c4', name: '3. Berlin-Pokal (C + Ma) + Überprüfungswettkampf', country: 'GER', venue: 'Sportforum-Berlin', dateStr: '09.01.2027', deadline: '2027-01-05', deadlineStr: '05.01.2027', expired: false }
+        ];
+
+        const SEED_SKATER = {
+            id: 'skater-1',
+            firstName: 'Lucas',
+            lastName: 'Icasatti',
+            country: 'ARG',
+            province: '',
+            club: 'Arendal Sk',
+            birthday: '1981-05-14',
+            ageGroup: 'M45',
+            gender: 'M',
+            master: true,
+            license: 'NOR-88241',
+            pb500: '41.20',
+            pb1000: '1:22.40',
+            pb1500: '2:08.15',
+            pb3000: '4:35.90',
+            pb5000: '7:58.10'
+        };
+
+        let state = {
+            competitions: [...SEED_COMPETITIONS],
+            skaters: [SEED_SKATER],
+            registrations: [
+                {
+                    id: 'reg-seed-1',
+                    compId: 'c1',
+                    skaterId: 'skater-1',
+                    skaterName: 'Lucas Icasatti',
+                    distances: ['500m', '1000m'],
+                    checkedIn: false
+                }
+            ],
+            activeSkaterId: 'skater-1'
+        };
+
+        async function initFirebase() {
+            const syncBanner = document.getElementById('sync-banner');
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    throw new Error("Kjører i lokal demo-modus");
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                syncBanner.className = "bg-emerald-950/60 border-b border-emerald-900/60 px-4 py-1.5 text-center text-xs text-emerald-300 flex items-center justify-center gap-2";
+                syncBanner.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-400"></i><span>Tilkoblet skyen – endringer lagres automatisk</span>`;
+
+                setupListeners();
+            } catch (err) {
+                console.warn("Firebase ikke tilgjengelig, bruker lokal tilstand:", err.message);
+                syncBanner.className = "bg-neutral-900 border-b border-neutral-800 px-4 py-1.5 text-center text-xs text-sky-300 flex items-center justify-center gap-2";
+                syncBanner.innerHTML = `<i class="fa-solid fa-database text-sky-400"></i><span>Lokal demo-modus aktiv – alle funksjoner virker</span>`;
+                renderAll();
+            }
+        }
+
+        function setupListeners() {
+            if (!db || !currentUser) return;
+
+            const compRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'competitions');
+            onSnapshot(compRef, (snapshot) => {
+                if (snapshot.empty) {
+                    SEED_COMPETITIONS.forEach(comp => {
+                        setDoc(doc(compRef, comp.id), comp).catch(() => {});
+                    });
+                } else {
+                    state.competitions = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    renderAll();
+                }
+            }, () => {
+                renderAll();
+            });
+
+            const skatersRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'skaters');
+            onSnapshot(skatersRef, (snapshot) => {
+                if (snapshot.empty) {
+                    setDoc(doc(skatersRef, SEED_SKATER.id), SEED_SKATER).catch(() => {});
+                } else {
+                    state.skaters = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    if (!state.skaters.find(s => s.id === state.activeSkaterId)) {
+                        state.activeSkaterId = state.skaters[0]?.id;
+                    }
+                    renderAll();
+                }
+            }, () => {});
+
+            const regRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'registrations');
+            onSnapshot(regRef, (snapshot) => {
+                if (snapshot.empty) {
+                    setDoc(doc(regRef, 'reg-seed-1'), state.registrations[0]).catch(() => {});
+                } else {
+                    state.registrations = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    renderAll();
+                }
+            }, () => {});
+        }
+
+        function renderCountryOptions() {
+            const countrySel = document.getElementById('skater-country');
+            if (!countrySel) return;
+            countrySel.innerHTML = ALL_COUNTRIES.map(c => 
+                `<option value="${c.code}">${c.flag} ${c.name} (${c.code})</option>`
+            ).join('');
+        }
+
+        function renderAll() {
+            renderCountryOptions();
+            renderMyCompetitions();
+            renderNewCompetitions();
+            renderSkaterSelector();
+            populateSkaterForm();
+        }
+
+        window.renderMyCompetitions = function() {
+            const container = document.getElementById('my-competitions-list');
+            const filter = document.getElementById('my-comp-filter').value;
+
+            const items = state.registrations.filter(reg => {
+                if (filter === 'checked_in') return reg.checkedIn;
+                if (filter === 'pending') return !reg.checkedIn;
+                return true;
+            });
+
+            if (items.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-neutral-500 text-sm">Ingen påmeldte løp funnet.</div>`;
+                return;
+            }
+
+            container.innerHTML = items.map(reg => {
+                const comp = state.competitions.find(c => c.id === reg.compId);
+                if (!comp) return '';
+                const flag = FLAGS[comp.country] || '🏳️';
+                const distText = (reg.distances || []).join(', ');
+
+                return `
+                    <div class="p-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-neutral-800/50 transition-colors">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-white text-sm truncate">${comp.name}</p>
+                            <p class="text-xs text-neutral-400 mt-1 flex items-center gap-1.5 flex-wrap">
+                                <span>${flag} ${comp.venue}</span>
+                                <span class="text-neutral-600">/</span>
+                                <span>${comp.dateStr}</span>
+                            </p>
+                            <p class="text-[11px] text-sky-400/90 mt-1">
+                                <i class="fa-solid fa-user text-[10px] mr-1"></i>${reg.skaterName} &bull; ${distText}
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${reg.checkedIn 
+                                ? `<span class="text-xs font-semibold text-emerald-300 bg-emerald-950/70 border border-emerald-800 px-2.5 py-1 rounded-full flex items-center gap-1"><i class="fa-solid fa-check"></i> Innsjekket</span>`
+                                : `<button onclick="toggleCheckIn('${reg.id}')" class="text-xs font-semibold text-sky-300 hover:text-sky-200 flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-neutral-800 transition-colors">Sjekk inn <i class="fa-solid fa-chevron-right text-[10px]"></i></button>`
+                            }
+                            <button onclick="unregisterCompetition('${reg.id}')" class="text-neutral-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-950/40 transition-colors" title="Meld av">
+                                <i class="fa-regular fa-trash-can text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.renderNewCompetitions = function() {
+            const tbody = document.getElementById('new-competitions-list');
+            const search = (document.getElementById('new-comp-search').value || '').toLowerCase();
+
+            const filtered = state.competitions.filter(c => {
+                return c.name.toLowerCase().includes(search) || c.venue.toLowerCase().includes(search);
+            });
+
+            tbody.innerHTML = filtered.map(comp => {
+                const flag = FLAGS[comp.country] || '🏳️';
+                const isRegistered = state.registrations.some(r => r.compId === comp.id);
+
+                let actionHtml = '';
+                if (comp.expired) {
+                    actionHtml = `<span class="text-[11px] font-bold text-rose-400 tracking-wide uppercase">Frist utløpt</span>`;
+                } else if (isRegistered) {
+                    actionHtml = `<span class="text-[11px] font-semibold text-emerald-300 bg-emerald-950/70 px-2.5 py-1 rounded-md border border-emerald-800">Påmeldt</span>`;
+                } else {
+                    actionHtml = `<button onclick="openRegisterModal('${comp.id}')" class="bg-[#38bdf8] hover:bg-[#0ea5e9] text-neutral-950 text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition-colors inline-flex items-center gap-1.5"><i class="fa-solid fa-right-to-bracket text-[11px]"></i> Meld på</button>`;
+                }
+
+                return `
+                    <tr class="hover:bg-neutral-800/50 transition-colors">
+                        <td class="px-5 py-3">
+                            <p class="font-semibold text-neutral-100 text-sm">${comp.name}</p>
+                            <p class="text-xs text-neutral-400 mt-0.5">${flag} ${comp.venue} <span class="text-neutral-600 mx-1">/</span> ${comp.dateStr}</p>
+                        </td>
+                        <td class="px-3 py-3 text-xs font-medium text-sky-400 whitespace-nowrap">${comp.deadlineStr}</td>
+                        <td class="px-5 py-3 text-right whitespace-nowrap">${actionHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        window.renderSkaterSelector = function() {
+            const sel1 = document.getElementById('skater-selector');
+            const sel2 = document.getElementById('reg-skater-select');
+            const options = state.skaters.map(s => `<option value="${s.id}" ${s.id === state.activeSkaterId ? 'selected' : ''}>${s.firstName} ${s.lastName} (${s.ageGroup || 'SEN'})</option>`).join('');
+            sel1.innerHTML = options;
+            if (sel2) sel2.innerHTML = options;
+        };
+
+        window.populateSkaterForm = function() {
+            const skater = state.skaters.find(s => s.id === state.activeSkaterId);
+            if (!skater) return;
+
+            document.getElementById('skater-firstName').value = skater.firstName || '';
+            document.getElementById('skater-lastName').value = skater.lastName || '';
+            document.getElementById('skater-country').value = skater.country || 'NOR';
+            document.getElementById('skater-province').value = skater.province || '';
+            document.getElementById('skater-club').value = skater.club || '';
+            document.getElementById('skater-birthday').value = skater.birthday || '';
+            document.getElementById('skater-ageGroup').value = skater.ageGroup || '';
+            document.getElementById('skater-gender').value = skater.gender || 'M';
+            document.getElementById('skater-master').checked = !!skater.master;
+            document.getElementById('skater-license').value = skater.license || '';
+            document.getElementById('skater-pb500').value = skater.pb500 || '';
+            document.getElementById('skater-pb1000').value = skater.pb1000 || '';
+            document.getElementById('skater-pb1500').value = skater.pb1500 || '';
+            document.getElementById('skater-pb3000').value = skater.pb3000 || '';
+            document.getElementById('skater-pb5000').value = skater.pb5000 || '';
+
+            document.getElementById('nav-username').textContent = `${skater.firstName} ${skater.lastName}`;
+        };
+
+        window.selectSkater = function(id) {
+            state.activeSkaterId = id;
+            populateSkaterForm();
+        };
+
+        window.openNewSkaterForm = function() {
+            const newId = 'skater-' + Date.now();
+            const newSkater = {
+                id: newId,
+                firstName: 'Ny',
+                lastName: 'Løper',
+                country: 'NOR',
+                province: '',
+                club: 'Arendal Sk',
+                birthday: '2005-01-01',
+                ageGroup: 'Senior',
+                gender: 'M',
+                master: false,
+                license: '',
+                pb500: '', pb1000: '', pb1500: '', pb3000: '', pb5000: ''
+            };
+            state.skaters.push(newSkater);
+            state.activeSkaterId = newId;
+            renderSkaterSelector();
+            populateSkaterForm();
+            showToast('Ny løper opprettet. Fyll inn detaljer og klikk Lagre.', 'info');
+        };
+
+        window.calculateAgeGroup = function() {
+            const bday = document.getElementById('skater-birthday').value;
+            const gender = document.getElementById('skater-gender').value;
+            const isMaster = document.getElementById('skater-master').checked;
+            if (!bday) return;
+
+            const birthYear = new Date(bday).getFullYear();
+            const age = 2027 - birthYear;
+            const prefix = gender === 'K' ? 'L' : 'M';
+
+            let group = '';
+            if (isMaster && age >= 30) {
+                const bracket = Math.floor(age / 5) * 5;
+                group = `${prefix}${bracket}`;
+            } else if (age < 12) group = 'Rekrutt';
+            else if (age < 16) group = 'Junior C';
+            else if (age < 19) group = 'Junior B/A';
+            else group = 'Senior';
+
+            document.getElementById('skater-ageGroup').value = group;
+        };
+
+        window.saveSkaterProfile = async function(e) {
+            e.preventDefault();
+            const updated = {
+                id: state.activeSkaterId,
+                firstName: document.getElementById('skater-firstName').value.trim(),
+                lastName: document.getElementById('skater-lastName').value.trim(),
+                country: document.getElementById('skater-country').value,
+                province: document.getElementById('skater-province').value.trim(),
+                club: document.getElementById('skater-club').value.trim(),
+                birthday: document.getElementById('skater-birthday').value,
+                ageGroup: document.getElementById('skater-ageGroup').value,
+                gender: document.getElementById('skater-gender').value,
+                master: document.getElementById('skater-master').checked,
+                license: document.getElementById('skater-license').value.trim(),
+                pb500: document.getElementById('skater-pb500').value.trim(),
+                pb1000: document.getElementById('skater-pb1000').value.trim(),
+                pb1500: document.getElementById('skater-pb1500').value.trim(),
+                pb3000: document.getElementById('skater-pb3000').value.trim(),
+                pb5000: document.getElementById('skater-pb5000').value.trim()
+            };
+
+            const idx = state.skaters.findIndex(s => s.id === updated.id);
+            if (idx >= 0) state.skaters[idx] = updated;
+            else state.skaters.push(updated);
+
+            if (db && currentUser) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'skaters', updated.id), updated);
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+
+            renderAll();
+            showToast(`Profil lagret for ${updated.firstName} ${updated.lastName}!`, 'success');
+        };
+
+        window.openRegisterModal = function(compId) {
+            const comp = state.competitions.find(c => c.id === compId);
+            if (!comp) return;
+            document.getElementById('reg-comp-id').value = compId;
+            document.getElementById('reg-comp-name').textContent = comp.name;
+            document.getElementById('reg-comp-meta').textContent = `${FLAGS[comp.country] || ''} ${comp.venue} / ${comp.dateStr}`;
+            renderSkaterSelector();
+            openModal('register-modal');
+        };
+
+        window.confirmRegistration = async function(e) {
+            e.preventDefault();
+            const compId = document.getElementById('reg-comp-id').value;
+            const skaterId = document.getElementById('reg-skater-select').value;
+            const skater = state.skaters.find(s => s.id === skaterId);
+            const checkedBoxes = [...document.querySelectorAll('input[name="distances"]:checked')].map(el => el.value);
+
+            if (checkedBoxes.length === 0) {
+                showToast('Velg minst én distanse for å melde deg på.', 'error');
+                return;
+            }
+
+            const newReg = {
+                id: 'reg-' + Date.now(),
+                compId,
+                skaterId,
+                skaterName: skater ? `${skater.firstName} ${skater.lastName}` : 'Ukjent',
+                distances: checkedBoxes,
+                checkedIn: false
+            };
+
+            state.registrations.push(newReg);
+
+            if (db && currentUser) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'registrations', newReg.id), newReg);
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+
+            closeModal('register-modal');
+            renderAll();
+            showToast('Påmelding bekreftet!', 'success');
+        };
+
+        window.toggleCheckIn = async function(regId) {
+            const reg = state.registrations.find(r => r.id === regId);
+            if (!reg) return;
+            reg.checkedIn = true;
+
+            if (db && currentUser) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'registrations', regId), { checkedIn: true });
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+
+            renderAll();
+            showToast('Innsjekk fullført! Lykke til med løpet.', 'success');
+        };
+
+        window.unregisterCompetition = async function(regId) {
+            state.registrations = state.registrations.filter(r => r.id !== regId);
+
+            if (db && currentUser) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'registrations', regId));
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+
+            renderAll();
+            showToast('Du er meldt av løpet.', 'info');
+        };
+
+        window.createCompetition = async function(e) {
+            e.preventDefault();
+            const rawDate = document.getElementById('new-comp-deadline').value;
+            const [y, m, d] = rawDate.split('-');
+            const newComp = {
+                id: 'c-' + Date.now(),
+                name: document.getElementById('new-comp-name').value.trim(),
+                country: document.getElementById('new-comp-country').value,
+                venue: document.getElementById('new-comp-venue').value.trim(),
+                dateStr: document.getElementById('new-comp-date').value.trim(),
+                deadline: rawDate,
+                deadlineStr: `${d}.${m}.${y}`,
+                expired: false
+            };
+
+            state.competitions.unshift(newComp);
+
+            if (db && currentUser) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'competitions', newComp.id), newComp);
+                } catch (err) {
+                    console.warn("Lagret lokalt:", err.code);
+                }
+            }
+
+            closeModal('create-comp-modal');
+            e.target.reset();
+            renderAll();
+            showToast(`Stevnet "${newComp.name}" er opprettet!`, 'success');
+        };
+
+        window.openModal = function(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        };
+
+        window.closeModal = function(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        };
+
+        window.switchSkaterTab = function(tab) {
+            const pContent = document.getElementById('tab-profile-content');
+            const eContent = document.getElementById('tab-extended-content');
+            const pBtn = document.getElementById('tab-profile-btn');
+            const eBtn = document.getElementById('tab-extended-btn');
+
+            if (tab === 'profile') {
+                pContent.classList.remove('hidden');
+                eContent.classList.add('hidden');
+                pBtn.className = "py-3 text-sm font-semibold border-b-2 border-sky-400 text-sky-400 flex items-center gap-2 transition-colors";
+                eBtn.className = "py-3 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-neutral-200 flex items-center gap-2 transition-colors";
+            } else {
+                pContent.classList.add('hidden');
+                eContent.classList.add('hidden');
+                eContent.classList.remove('hidden');
+                eBtn.className = "py-3 text-sm font-semibold border-b-2 border-sky-400 text-sky-400 flex items-center gap-2 transition-colors";
+                pBtn.className = "py-3 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-neutral-200 flex items-center gap-2 transition-colors";
+            }
+        };
+
+        window.markMessagesRead = function() {
+            const badge = document.getElementById('msg-badge');
+            if (badge) badge.classList.add('hidden');
+            closeModal('messages-modal');
+            showToast('Melding markert som lest.', 'info');
+        };
+
+        window.scrollToSkaters = function() {
+            document.getElementById('skaters-section').scrollIntoView({ behavior: 'smooth' });
+        };
+
+        window.handleLogoutClick = async function() {
+            showToast('Du er logget ut (demo-økt tilbakestilles ikke).', 'info');
+        };
+
+        window.showToast = function(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bg = 'bg-emerald-600';
+            let icon = 'fa-circle-check';
+            if (type === 'error') { bg = 'bg-rose-600'; icon = 'fa-circle-exclamation'; }
+            if (type === 'info') { bg = 'bg-neutral-800'; icon = 'fa-circle-info'; }
+
+            toast.className = `${bg} text-white px-4 py-3 rounded-lg shadow-xl flex items-center gap-3 text-sm font-medium toast-enter border border-white/10`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        };
+
+        window.onload = function() {
+            initFirebase();
+        };
+    </script>
+</body>
+</html>
