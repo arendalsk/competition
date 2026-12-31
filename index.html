@@ -3,42 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Løpspåmelding</title>
-    <!-- Tailwind CSS -->
+    <title>Løpspåmelding — Arendal SK</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #2b2d31; /* Mykere mørk grå bakgrunn */
-            color: #f1f5f9;
+            background-color: #f3f4f6;
+            color: #1f2937;
         }
-        /* Tilpasset grått rullefelt for lister */
         .custom-scrollbar::-webkit-scrollbar {
             width: 6px;
             height: 6px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-            background: #2e3136;
+            background: #f1f5f9;
             border-radius: 4px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #525760;
+            background: #cbd5e1;
             border-radius: 4px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #6b7280;
+            background: #94a3b8;
         }
-        /* Toast animasjon */
         @keyframes slideInRight {
             from { transform: translateX(100%); opacity: 0; }
             to { transform: translateX(0); opacity: 1; }
         }
         .toast-enter {
-            animation: slideInRight 0.3s ease-out forwards;
+            animation: slideInRight 0.25s ease-out forwards;
         }
     </style>
 </head>
@@ -47,290 +42,229 @@
     <!-- Toast Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0"></div>
 
-    <!-- Topplinje (Navbar) -->
-    <header class="bg-[#232529]/95 backdrop-blur-md text-white sticky top-0 z-30 shadow-md border-b border-zinc-700/80">
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            
-            <!-- Venstre: Logo -->
+    <!-- Topplinje -->
+    <header class="bg-[#0f2942] text-white sticky top-0 z-30 shadow-sm border-b border-[#1d4266]">
+        <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             <div class="flex items-center gap-3 shrink-0">
-                <div class="bg-gradient-to-br from-sky-400 to-cyan-400 text-zinc-900 w-9 h-9 rounded-lg flex items-center justify-center shadow-sm">
+                <div class="bg-[#38bdf8] text-[#0f2942] w-9 h-9 rounded-lg flex items-center justify-center font-bold">
                     <i class="fa-solid fa-skating text-lg"></i>
                 </div>
-                <div class="flex flex-col justify-center leading-none">
-                    <span class="font-bold tracking-wide text-base sm:text-lg text-white">Løpspåmelding</span>
-                    <span class="text-[10px] tracking-[0.15em] text-sky-300 mt-0.5 uppercase font-semibold">Terminliste &amp; Påmelding</span>
+                <div class="leading-tight">
+                    <span class="font-bold text-base sm:text-lg tracking-tight block">Competition Manager</span>
+                    <span class="text-[11px] text-sky-200 uppercase tracking-wider">Arendal SK &bull; Løpspåmelding</span>
                 </div>
             </div>
 
-            <!-- Midten: Brukerinfo -->
-            <div class="hidden md:flex items-center gap-3 bg-[#34373d] px-3.5 py-1.5 rounded-full border border-zinc-600/80">
-                <img id="nav-avatar" src="https://placehold.co/64x64/38bdf8/232529?text=LI" alt="Avatar" class="w-7 h-7 rounded-full object-cover border border-sky-300">
-                <div class="text-sm">
-                    <span id="nav-username" class="font-semibold text-zinc-100">Lucas Icasatti</span>
-                    <span class="text-zinc-400 text-xs ml-1">[<span class="text-sky-300 font-medium">Løper / NOR</span>]</span>
-                </div>
+            <div class="hidden md:flex items-center gap-2.5 bg-[#193b5c] px-3.5 py-1.5 rounded-full border border-sky-400/25 text-sm">
+                <span class="w-7 h-7 rounded-full bg-sky-400 text-[#0f2942] font-bold flex items-center justify-center text-xs" id="nav-initials">LI</span>
+                <span id="nav-username" class="font-medium">Lucas Icasatti</span>
+                <span class="text-sky-200 text-xs">[NOR]</span>
             </div>
 
-            <!-- Høyre: Handlinger -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <button onclick="scrollToSkaters()" class="flex items-center gap-1.5 text-sm text-zinc-200 hover:text-sky-300 font-medium p-2 rounded-lg hover:bg-zinc-700/70 transition-colors" title="Profil">
-                    <i class="fa-regular fa-user text-base"></i>
+            <div class="flex items-center gap-2">
+                <button onclick="scrollToSection('skaters-section')" class="px-3 py-1.5 text-sm rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1.5">
+                    <i class="fa-regular fa-user"></i>
                     <span class="hidden sm:inline">Profil</span>
                 </button>
-                
-                <button onclick="openModal('messages-modal')" class="relative flex items-center gap-1.5 text-sm text-zinc-200 hover:text-sky-300 font-medium p-2 rounded-lg hover:bg-zinc-700/70 transition-colors" title="Meldinger">
-                    <div class="relative">
-                        <i class="fa-regular fa-envelope text-base"></i>
-                        <span id="msg-badge" class="absolute -top-1.5 -right-2 bg-sky-400 text-zinc-900 text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full shadow-sm">1</span>
-                    </div>
+                <button onclick="openModal('messages-modal')" class="relative px-3 py-1.5 text-sm rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1.5">
+                    <i class="fa-regular fa-envelope"></i>
+                    <span id="msg-badge" class="bg-sky-400 text-[#0f2942] text-[10px] font-bold px-1.5 py-0.5 rounded-full">1</span>
                     <span class="hidden sm:inline">Meldinger</span>
                 </button>
-
-                <button onclick="handleLogoutClick()" class="flex items-center gap-1.5 text-sm text-zinc-200 hover:text-rose-300 font-medium p-2 rounded-lg hover:bg-rose-900/40 transition-colors" title="Logg ut">
-                    <i class="fa-solid fa-arrow-right-from-bracket text-base"></i>
-                    <span class="hidden sm:inline">Logg ut</span>
+                <button onclick="openModal('create-comp-modal')" class="bg-sky-400 hover:bg-sky-300 text-[#0f2942] text-sm font-semibold px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Nytt løp</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Statuslinje for synkronisering -->
-    <div id="sync-banner" class="hidden"></div>
+    <!-- Hovedinnhold -->
+    <main class="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- Hovedinnhold (2x2 Grid på desktop) -->
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Rad 1: Mine løp & Nye løp -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-            <!-- ØVERST TIL VENSTRE: Mine løp (5 kolonner på desktop) -->
-            <section class="lg:col-span-5 bg-[#34373d] rounded-2xl shadow-lg border border-zinc-700/80 flex flex-col overflow-hidden">
-                <div class="p-5 pb-3 flex items-start justify-between border-b border-zinc-700/80">
+            <!-- Mine løp -->
+            <section class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-xl font-bold text-white">Mine løp</h2>
-                        <p class="text-xs text-zinc-400 mt-0.5">Løp du er påmeldt</p>
+                        <h2 class="text-lg font-bold text-slate-900">Mine løp</h2>
+                        <p class="text-xs text-slate-500">Påmeldinger og innsjekk</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <div class="relative">
-                            <select id="my-comp-filter" onchange="renderMyCompetitions()" class="appearance-none bg-[#2b2d31] border border-zinc-600 text-zinc-100 text-xs font-medium rounded-lg pl-7 pr-6 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer">
-                                <option value="all">Alle</option>
-                                <option value="checked_in">Innsjekket</option>
-                                <option value="pending">Venter innsjekk</option>
-                            </select>
-                            <i class="fa-solid fa-filter text-zinc-400 text-[10px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                            <i class="fa-solid fa-chevron-down text-zinc-400 text-[9px] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                        </div>
-                    </div>
+                    <select id="my-comp-filter" onchange="renderMyCompetitions()" class="bg-slate-50 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        <option value="all">Alle</option>
+                        <option value="checked_in">Innsjekket</option>
+                        <option value="pending">Venter innsjekk</option>
+                    </select>
                 </div>
-
-                <!-- Tabellhode -->
-                <div class="bg-[#2c2f34] px-5 py-2.5 border-b border-zinc-700/80 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex justify-between">
-                    <span>Navn på løp</span>
-                    <span>Status / Handling</span>
-                </div>
-
-                <!-- Liste over påmeldte løp -->
-                <div id="my-competitions-list" class="divide-y divide-zinc-700/60 flex-1 overflow-y-auto max-h-[380px] custom-scrollbar min-h-[200px]">
-                    <!-- Rendres via JavaScript -->
-                </div>
+                <div id="my-competitions-list" class="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-[420px] custom-scrollbar min-h-[240px]"></div>
             </section>
 
-            <!-- ØVERST TIL HØYRE: Nye løp (7 kolonner på desktop) -->
-            <section class="lg:col-span-7 bg-[#34373d] rounded-2xl shadow-lg border border-zinc-700/80 flex flex-col overflow-hidden">
-                <div class="p-5 pb-3 flex flex-wrap items-start justify-between gap-3 border-b border-zinc-700/80">
+            <!-- Nye løp -->
+            <section class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-xl font-bold text-white">Nye løp</h2>
-                        <p class="text-xs text-zinc-400 mt-0.5">Kommende stevner åpne for påmelding (iSonen / Internasjonalt)</p>
+                        <h2 class="text-lg font-bold text-slate-900">Kommende løp</h2>
+                        <p class="text-xs text-slate-500">Terminliste fra iSonen og internasjonale stevner</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <div class="relative">
-                            <i class="fa-solid fa-magnifying-glass text-zinc-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="new-comp-search" oninput="renderNewCompetitions()" placeholder="Søk etter løp..." class="bg-[#2b2d31] border border-zinc-600 text-zinc-100 placeholder-zinc-400 text-xs rounded-lg pl-8 pr-3 py-1.5 w-40 sm:w-48 focus:outline-none focus:ring-2 focus:ring-sky-400">
-                        </div>
-                        <button onclick="openModal('create-comp-modal')" class="bg-sky-400 hover:bg-sky-300 text-zinc-950 text-xs font-bold px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-sm">
-                            <i class="fa-solid fa-plus"></i>
-                            <span>Nytt løp</span>
-                        </button>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="new-comp-search" oninput="renderNewCompetitions()" placeholder="Søk etter løp..." class="bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-lg pl-8 pr-3 py-1.5 w-48 sm:w-56 focus:outline-none focus:ring-2 focus:ring-sky-500">
                     </div>
                 </div>
-
-                <!-- Tabell -->
                 <div class="overflow-x-auto flex-1 max-h-[420px] custom-scrollbar">
                     <table class="w-full text-left border-collapse">
-                        <thead class="bg-[#2c2f34] border-b border-zinc-700/80 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 sticky top-0 z-10">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 sticky top-0">
                             <tr>
-                                <th class="px-5 py-2.5">Navn på løp</th>
+                                <th class="px-5 py-2.5">Stevne</th>
                                 <th class="px-3 py-2.5 whitespace-nowrap">Frist</th>
-                                <th class="px-5 py-2.5 text-right whitespace-nowrap">Påmelding</th>
+                                <th class="px-5 py-2.5 text-right whitespace-nowrap">Status</th>
                             </tr>
                         </thead>
-                        <tbody id="new-competitions-list" class="divide-y divide-zinc-700/60 text-sm">
-                            <!-- Rendres via JavaScript -->
-                        </tbody>
+                        <tbody id="new-competitions-list" class="divide-y divide-slate-100 text-sm"></tbody>
                     </table>
                 </div>
             </section>
+        </div>
 
-            <!-- NEDERST: Mine løpere (full bredde på desktop) -->
-            <section id="skaters-section" class="lg:col-span-12 bg-[#34373d] rounded-2xl shadow-lg border border-zinc-700/80 flex flex-col overflow-hidden">
-                <div class="p-6 pb-4 flex flex-wrap items-center justify-between gap-4 border-b border-zinc-700/80">
+        <!-- Rad 2: Mine løpere / Profil -->
+        <section id="skaters-section" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Mine løpere</h2>
+                    <p class="text-xs text-slate-500">Administrer løperprofil og nasjonalitet</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="skater-selector" onchange="selectSkater(this.value)" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                    <button type="button" onclick="openNewSkaterForm()" class="px-3.5 py-2 text-xs font-semibold text-[#0f2942] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Ny løper</span>
+                    </button>
+                </div>
+            </div>
+
+            <form id="skater-form" onsubmit="saveSkaterProfile(event)" class="p-6 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
-                        <h2 class="text-xl font-bold text-white">Mine løpere</h2>
-                        <p class="text-xs text-zinc-400 mt-1">Løpere du administrerer og personlige opplysninger</p>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Fornavn *</label>
+                        <input type="text" id="skater-firstName" required class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
                     </div>
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <select id="skater-selector" onchange="selectSkater(this.value)" class="bg-[#2b2d31] border border-zinc-600 text-zinc-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-400">
-                            <!-- Løpere fylles inn via JS -->
-                        </select>
-                        <button type="button" onclick="openNewSkaterForm()" class="px-3.5 py-2 text-xs font-semibold text-sky-300 bg-[#2b2d31] hover:bg-zinc-700 rounded-lg border border-zinc-600 transition-colors flex items-center gap-1.5" title="Legg til ny løper">
-                            <i class="fa-solid fa-user-plus"></i>
-                            <span>Ny løper</span>
-                        </button>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Etternavn *</label>
+                        <input type="text" id="skater-lastName" required class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Krets / PTSO</label>
+                        <input type="text" id="skater-province" placeholder="Agder og Rogaland" class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Klubb</label>
+                        <input type="text" id="skater-club" placeholder="Arendal Sk" class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
                     </div>
                 </div>
 
-                <!-- Skjema for løper -->
-                <form id="skater-form" onsubmit="saveSkaterProfile(event)" class="p-6 flex-1 flex flex-col justify-between gap-6">
-                    
-                    <div class="space-y-6">
-                        <div class="bg-[#2b2d31]/80 border border-zinc-700/80 rounded-xl p-5 space-y-4">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-300">Identitet og klubb</h3>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                                <div>
-                                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Fornavn <span class="text-sky-300">*</span></label>
-                                    <input type="text" id="skater-firstName" required class="w-full bg-[#232529] border border-zinc-600 text-white rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Etternavn <span class="text-sky-300">*</span></label>
-                                    <input type="text" id="skater-lastName" required class="w-full bg-[#232529] border border-zinc-600 text-white rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Krets / PTSO</label>
-                                    <input type="text" id="skater-province" placeholder="F.eks. Agder og Rogaland" class="w-full bg-[#232529] border border-zinc-600 text-white placeholder-zinc-500 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Klubb</label>
-                                    <input type="text" id="skater-club" placeholder="F.eks. Arendal Sk" class="w-full bg-[#232529] border border-zinc-600 text-white placeholder-zinc-500 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
-                                </div>
-                            </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Land *</label>
+                        <select id="skater-country" required class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Fødselsdato *</label>
+                        <input type="date" id="skater-birthday" onchange="calculateAgeGroup()" required class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Aldersgruppe</label>
+                        <input type="text" id="skater-ageGroup" readonly class="w-full bg-slate-100 border border-slate-200 text-[#0f2942] font-semibold rounded-lg px-3.5 py-2 text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kjønn</label>
+                            <select id="skater-gender" onchange="calculateAgeGroup()" class="w-full h-[38px] bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                <option value="M">Mann</option>
+                                <option value="K">Kvinne</option>
+                            </select>
                         </div>
-
-                        <div class="bg-[#2b2d31]/80 border border-zinc-700/80 rounded-xl p-5 space-y-4">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-300">Nasjon og klasse</h3>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-end">
-                                <div>
-                                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Land <span class="text-sky-300">*</span></label>
-                                    <select id="skater-country" required class="w-full bg-[#232529] border border-zinc-600 text-white rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
-                                        <!-- Alle land fylles inn via JavaScript -->
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Fødselsdato <span class="text-sky-300">*</span></label>
-                                    <input type="date" id="skater-birthday" onchange="calculateAgeGroup()" required class="w-full bg-[#232529] border border-zinc-600 text-white rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Aldersgruppe</label>
-                                    <input type="text" id="skater-ageGroup" readonly class="w-full bg-[#2b2d31] border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm font-semibold text-sky-300 cursor-not-allowed">
-                                </div>
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-medium text-zinc-300 mb-1.5">Kjønn</label>
-                                        <select id="skater-gender" onchange="calculateAgeGroup()" class="w-full h-[42px] bg-[#232529] border border-zinc-600 text-white rounded-lg px-3 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
-                                            <option value="M">Mann</option>
-                                            <option value="K">Kvinne</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label class="flex items-center gap-2.5 h-[42px] text-xs font-medium text-zinc-100 cursor-pointer bg-[#232529] border border-zinc-600 rounded-lg px-3">
-                                            <input type="checkbox" id="skater-master" onchange="calculateAgeGroup()" class="w-4 h-4 rounded bg-zinc-700 border-zinc-500 text-sky-400 focus:ring-sky-400 accent-sky-400">
-                                            <span>Master</span>
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-transparent mb-1.5 select-none">Master</label>
+                            <label class="flex items-center gap-2 h-[38px] text-xs font-medium text-slate-800 bg-slate-50 border border-slate-300 rounded-lg px-3 cursor-pointer">
+                                <input type="checkbox" id="skater-master" onchange="calculateAgeGroup()" class="w-4 h-4 accent-sky-600">
+                                <span>Master</span>
+                            </label>
                         </div>
                     </div>
+                </div>
 
-                    <!-- Knapper -->
-                    <div class="pt-4 border-t border-zinc-700/80 flex items-center justify-end gap-3">
-                        <button type="submit" class="bg-sky-400 hover:bg-sky-300 text-zinc-950 text-sm font-bold px-6 py-2.5 rounded-lg shadow-sm transition-all flex items-center gap-2">
-                            <i class="fa-solid fa-floppy-disk"></i>
-                            <span>Lagre utøverprofil</span>
-                        </button>
-                    </div>
-                </form>
-            </section>
-
-        </div>
+                <div class="pt-3 border-t border-slate-200 flex justify-end">
+                    <button type="submit" class="bg-[#0f2942] hover:bg-[#193b5c] text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Lagre profil</span>
+                    </button>
+                </div>
+            </form>
+        </section>
     </main>
 
-    <!-- MODAL: Påmelding til løp -->
-    <div id="register-modal" class="fixed inset-0 bg-zinc-950/75 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
-        <div class="bg-[#34373d] border border-zinc-600 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-            <div class="bg-[#232529] text-white px-5 py-4 flex justify-between items-center border-b border-zinc-700">
-                <h3 class="font-semibold text-lg">Meld på til løp</h3>
-                <button onclick="closeModal('register-modal')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+    <!-- Modal: Påmelding -->
+    <div id="register-modal" class="fixed inset-0 bg-slate-950/60 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-[#0f2942] text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-semibold text-base">Meld på til løp</h3>
+                <button onclick="closeModal('register-modal')" class="text-sky-200 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="confirmRegistration(event)" class="p-5 space-y-4">
                 <input type="hidden" id="reg-comp-id">
                 <div>
-                    <p id="reg-comp-name" class="font-bold text-white text-base"></p>
-                    <p id="reg-comp-meta" class="text-xs text-zinc-400 mt-0.5"></p>
+                    <p id="reg-comp-name" class="font-bold text-slate-900"></p>
+                    <p id="reg-comp-meta" class="text-xs text-slate-500 mt-0.5"></p>
                 </div>
-
                 <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1">Velg løper</label>
-                    <select id="reg-skater-select" required class="w-full bg-[#232529] border border-zinc-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"></select>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Velg løper</label>
+                    <select id="reg-skater-select" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
                 </div>
-
                 <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-2">Velg distanser</label>
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">Velg distanser</label>
                     <div class="grid grid-cols-3 gap-2">
-                        <label class="flex items-center gap-2 border border-zinc-600 bg-[#2b2d31] rounded-lg p-2 cursor-pointer hover:bg-zinc-700/70">
-                            <input type="checkbox" name="distances" value="500m" checked class="w-4 h-4 accent-sky-400 rounded bg-zinc-800 border-zinc-600">
-                            <span class="text-sm font-medium text-zinc-100">500m</span>
+                        <label class="flex items-center gap-2 border border-slate-200 rounded-lg p-2 text-sm cursor-pointer hover:bg-slate-50">
+                            <input type="checkbox" name="distances" value="500m" checked class="accent-sky-600"> 500m
                         </label>
-                        <label class="flex items-center gap-2 border border-zinc-600 bg-[#2b2d31] rounded-lg p-2 cursor-pointer hover:bg-zinc-700/70">
-                            <input type="checkbox" name="distances" value="1000m" checked class="w-4 h-4 accent-sky-400 rounded bg-zinc-800 border-zinc-600">
-                            <span class="text-sm font-medium text-zinc-100">1000m</span>
+                        <label class="flex items-center gap-2 border border-slate-200 rounded-lg p-2 text-sm cursor-pointer hover:bg-slate-50">
+                            <input type="checkbox" name="distances" value="1000m" checked class="accent-sky-600"> 1000m
                         </label>
-                        <label class="flex items-center gap-2 border border-zinc-600 bg-[#2b2d31] rounded-lg p-2 cursor-pointer hover:bg-zinc-700/70">
-                            <input type="checkbox" name="distances" value="1500m" class="w-4 h-4 accent-sky-400 rounded bg-zinc-800 border-zinc-600">
-                            <span class="text-sm font-medium text-zinc-100">1500m</span>
+                        <label class="flex items-center gap-2 border border-slate-200 rounded-lg p-2 text-sm cursor-pointer hover:bg-slate-50">
+                            <input type="checkbox" name="distances" value="1500m" class="accent-sky-600"> 1500m
                         </label>
-                        <label class="flex items-center gap-2 border border-zinc-600 bg-[#2b2d31] rounded-lg p-2 cursor-pointer hover:bg-zinc-700/70">
-                            <input type="checkbox" name="distances" value="3000m" class="w-4 h-4 accent-sky-400 rounded bg-zinc-800 border-zinc-600">
-                            <span class="text-sm font-medium text-zinc-100">3000m</span>
+                        <label class="flex items-center gap-2 border border-slate-200 rounded-lg p-2 text-sm cursor-pointer hover:bg-slate-50">
+                            <input type="checkbox" name="distances" value="3000m" class="accent-sky-600"> 3000m
                         </label>
-                        <label class="flex items-center gap-2 border border-zinc-600 bg-[#2b2d31] rounded-lg p-2 cursor-pointer hover:bg-zinc-700/70">
-                            <input type="checkbox" name="distances" value="5000m" class="w-4 h-4 accent-sky-400 rounded bg-zinc-800 border-zinc-600">
-                            <span class="text-sm font-medium text-zinc-100">5000m</span>
+                        <label class="flex items-center gap-2 border border-slate-200 rounded-lg p-2 text-sm cursor-pointer hover:bg-slate-50">
+                            <input type="checkbox" name="distances" value="5000m" class="accent-sky-600"> 5000m
                         </label>
                     </div>
                 </div>
-
-                <div class="pt-3 flex justify-end gap-2 border-t border-zinc-700">
-                    <button type="button" onclick="closeModal('register-modal')" class="px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-700 rounded-lg font-medium">Avbryt</button>
-                    <button type="submit" class="px-5 py-2 text-sm bg-sky-400 hover:bg-sky-300 text-zinc-950 rounded-lg font-bold shadow-sm transition-all">Bekreft påmelding</button>
+                <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('register-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Avbryt</button>
+                    <button type="submit" class="px-4 py-2 text-sm bg-[#0f2942] hover:bg-[#193b5c] text-white font-semibold rounded-lg">Bekreft</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL: Opprett nytt løp -->
-    <div id="create-comp-modal" class="fixed inset-0 bg-zinc-950/75 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
-        <div class="bg-[#34373d] border border-zinc-600 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-            <div class="bg-[#232529] text-white px-5 py-4 flex justify-between items-center border-b border-zinc-700">
-                <h3 class="font-semibold text-lg">Opprett nytt løp</h3>
-                <button onclick="closeModal('create-comp-modal')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+    <!-- Modal: Opprett nytt løp -->
+    <div id="create-comp-modal" class="fixed inset-0 bg-slate-950/60 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-[#0f2942] text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-semibold text-base">Opprett nytt løp</h3>
+                <button onclick="closeModal('create-comp-modal')" class="text-sky-200 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="createCompetition(event)" class="p-5 space-y-3">
                 <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1">Stevnenavn *</label>
-                    <input type="text" id="new-comp-name" required placeholder="F.eks. Arendal Open 2027" class="w-full bg-[#232529] border border-zinc-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Stevnenavn *</label>
+                    <input type="text" id="new-comp-name" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-medium text-zinc-300 mb-1">Land</label>
-                        <select id="new-comp-country" class="w-full bg-[#232529] border border-zinc-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Land</label>
+                        <select id="new-comp-country" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
                             <option value="NOR">🇳🇴 Norge</option>
                             <option value="SWE">🇸🇪 Sverige</option>
                             <option value="GER">🇩🇪 Tyskland</option>
@@ -338,49 +272,44 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-zinc-300 mb-1">Påmeldingsfrist *</label>
-                        <input type="date" id="new-comp-deadline" required class="w-full bg-[#232529] border border-zinc-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Frist *</label>
+                        <input type="date" id="new-comp-deadline" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1">Sted / Isbane *</label>
-                    <input type="text" id="new-comp-venue" required placeholder="F.eks. Myra Kunstisbane" class="w-full bg-[#232529] border border-zinc-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Sted / Isbane *</label>
+                    <input type="text" id="new-comp-venue" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1">Stevnedato(er) *</label>
-                    <input type="text" id="new-comp-date" required placeholder="F.eks. 13. - 14.02.2027" class="w-full bg-[#232529] border border-zinc-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Dato(er) *</label>
+                    <input type="text" id="new-comp-date" required placeholder="F.eks. 13. - 14.02.2027" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
                 </div>
-                <div class="pt-3 flex justify-end gap-2 border-t border-zinc-700">
-                    <button type="button" onclick="closeModal('create-comp-modal')" class="px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-700 rounded-lg">Avbryt</button>
-                    <button type="submit" class="px-5 py-2 text-sm bg-sky-400 hover:bg-sky-300 text-zinc-950 rounded-lg font-bold shadow-sm">Opprett stevne</button>
+                <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('create-comp-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Avbryt</button>
+                    <button type="submit" class="px-4 py-2 text-sm bg-[#0f2942] hover:bg-[#193b5c] text-white font-semibold rounded-lg">Opprett</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL: Meldinger -->
-    <div id="messages-modal" class="fixed inset-0 bg-zinc-950/75 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
-        <div class="bg-[#34373d] border border-zinc-600 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-            <div class="bg-[#232529] text-white px-5 py-4 flex justify-between items-center border-b border-zinc-700">
-                <h3 class="font-semibold text-lg">Meldinger</h3>
-                <button onclick="closeModal('messages-modal')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+    <!-- Modal: Meldinger -->
+    <div id="messages-modal" class="fixed inset-0 bg-slate-950/60 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-[#0f2942] text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-semibold text-base">Meldinger</h3>
+                <button onclick="closeModal('messages-modal')" class="text-sky-200 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="p-5 space-y-3">
-                <div class="bg-[#2b2d31] border border-zinc-700 rounded-xl p-4">
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs font-bold text-sky-300 uppercase tracking-wide">Arrangør</span>
-                        <span class="text-[11px] text-zinc-400">I dag</span>
-                    </div>
-                    <p class="text-sm text-zinc-100 leading-relaxed">Velkommen til påmeldingsportalen! Husk å sjekke at profilopplysningene dine stemmer før innsjekk til NM Junior Sprint.</p>
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-sm text-slate-700">
+                    Velkommen til Arendal SK sin påmeldingsportal. Husk å sjekke profilen din før innsjekk.
                 </div>
-                <div class="pt-2 flex justify-end">
-                    <button onclick="markMessagesRead()" class="px-4 py-2 text-sm bg-sky-400 hover:bg-sky-300 text-zinc-950 rounded-lg font-bold transition-all">Marker som lest</button>
+                <div class="flex justify-end">
+                    <button onclick="markMessagesRead()" class="px-4 py-2 text-sm bg-[#0f2942] text-white font-semibold rounded-lg">Marker som lest</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- JavaScript & Firebase -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -391,7 +320,6 @@
         let auth = null;
         let currentUser = null;
 
-        // Komplett liste over verdens land med flagg og landskoder (IOC/ISO)
         const ALL_COUNTRIES = [
             { code: 'NOR', name: 'Norge', flag: '🇳🇴' },
             { code: 'SWE', name: 'Sverige', flag: '🇸🇪' },
@@ -400,99 +328,36 @@
             { code: 'NED', name: 'Nederland', flag: '🇳🇱' },
             { code: 'GER', name: 'Tyskland', flag: '🇩🇪' },
             { code: 'ARG', name: 'Argentina', flag: '🇦🇷' },
-            { code: 'AFG', name: 'Afghanistan', flag: '🇦🇫' },
-            { code: 'ALB', name: 'Albania', flag: '🇦🇱' },
-            { code: 'ALG', name: 'Algerie', flag: '🇩🇿' },
-            { code: 'AND', name: 'Andorra', flag: '🇦🇩' },
-            { code: 'ANG', name: 'Angola', flag: '🇦🇴' },
-            { code: 'AUS', name: 'Australia', flag: '🇦🇺' },
             { code: 'AUT', name: 'Østerrike', flag: '🇦🇹' },
-            { code: 'AZE', name: 'Aserbajdsjan', flag: '🇦🇿' },
             { code: 'BEL', name: 'Belgia', flag: '🇧🇪' },
-            { code: 'BIH', name: 'Bosnia-Hercegovina', flag: '🇧🇦' },
-            { code: 'BLR', name: 'Hviterussland', flag: '🇧🇾' },
-            { code: 'BRA', name: 'Brasil', flag: '🇧🇷' },
-            { code: 'BUL', name: 'Bulgaria', flag: '🇧🇬' },
             { code: 'CAN', name: 'Canada', flag: '🇨🇦' },
-            { code: 'CHI', name: 'Chile', flag: '🇨🇱' },
             { code: 'CHN', name: 'Kina', flag: '🇨🇳' },
-            { code: 'COL', name: 'Colombia', flag: '🇨🇴' },
-            { code: 'CRO', name: 'Kroatia', flag: '🇭🇷' },
-            { code: 'CYP', name: 'Kypros', flag: '🇨🇾' },
             { code: 'CZE', name: 'Tsjekkia', flag: '🇨🇿' },
-            { code: 'EGY', name: 'Egypt', flag: '🇪🇬' },
             { code: 'ESP', name: 'Spania', flag: '🇪🇸' },
-            { code: 'EST', name: 'Estland', flag: '🇪🇪' },
-            { code: 'ETH', name: 'Etiopia', flag: '🇪🇹' },
             { code: 'FRA', name: 'Frankrike', flag: '🇫🇷' },
             { code: 'GBR', name: 'Storbritannia', flag: '🇬🇧' },
-            { code: 'GEO', name: 'Georgia', flag: '🇬🇪' },
-            { code: 'GRE', name: 'Hellas', flag: '🇬🇷' },
-            { code: 'HKG', name: 'Hongkong', flag: '🇭🇰' },
-            { code: 'HUN', name: 'Ungarn', flag: '🇭🇺' },
-            { code: 'IND', name: 'India', flag: '🇮🇳' },
-            { code: 'INA', name: 'Indonesia', flag: '🇮🇩' },
-            { code: 'IRI', name: 'Iran', flag: '🇮🇷' },
-            { code: 'IRL', name: 'Irland', flag: '🇮🇪' },
-            { code: 'ISL', name: 'Island', flag: '🇮🇸' },
-            { code: 'ISR', name: 'Israel', flag: '🇮🇱' },
             { code: 'ITA', name: 'Italia', flag: '🇮🇹' },
             { code: 'JPN', name: 'Japan', flag: '🇯🇵' },
-            { code: 'KAZ', name: 'Kasakhstan', flag: '🇰🇿' },
-            { code: 'KEN', name: 'Kenya', flag: '🇰🇪' },
             { code: 'KOR', name: 'Sør-Korea', flag: '🇰🇷' },
-            { code: 'LAT', name: 'Latvia', flag: '🇱🇻' },
-            { code: 'LTU', name: 'Litauen', flag: '🇱🇹' },
-            { code: 'LUX', name: 'Luxembourg', flag: '🇱🇺' },
-            { code: 'MAR', name: 'Marokko', flag: '🇲🇦' },
-            { code: 'MEX', name: 'Mexico', flag: '🇲🇽' },
-            { code: 'MGL', name: 'Mongolia', flag: '🇲🇳' },
-            { code: 'NZL', name: 'New Zealand', flag: '🇳🇿' },
-            { code: 'PER', name: 'Peru', flag: '🇵🇪' },
-            { code: 'PHI', name: 'Filippinene', flag: '🇵🇭' },
             { code: 'POL', name: 'Polen', flag: '🇵🇱' },
-            { code: 'POR', name: 'Portugal', flag: '🇵🇹' },
-            { code: 'ROU', name: 'Romania', flag: '🇷🇴' },
-            { code: 'RSA', name: 'Sør-Afrika', flag: '🇿🇦' },
-            { code: 'SGP', name: 'Singapore', flag: '🇸🇬' },
-            { code: 'SLO', name: 'Slovenia', flag: '🇸🇮' },
-            { code: 'SRB', name: 'Serbia', flag: '🇷🇸' },
             { code: 'SUI', name: 'Sveits', flag: '🇨🇭' },
-            { code: 'SVK', name: 'Slovakia', flag: '🇸🇰' },
-            { code: 'THA', name: 'Thailand', flag: '🇹🇭' },
-            { code: 'TPE', name: 'Kinesisk Taipei', flag: '🇹🇼' },
-            { code: 'TUR', name: 'Tyrkia', flag: '🇹🇷' },
-            { code: 'UKR', name: 'Ukraina', flag: '🇺🇦' },
-            { code: 'USA', name: 'USA', flag: '🇺🇸' },
-            { code: 'UZB', name: 'Usbekistan', flag: '🇺🇿' }
+            { code: 'USA', name: 'USA', flag: '🇺🇸' }
         ];
-
         const FLAGS = ALL_COUNTRIES.reduce((acc, c) => { acc[c.code] = c.flag; return acc; }, {});
 
         const SEED_COMPETITIONS = [
-            { id: 'isn-1', name: 'NM Junior Sprint (iSonen)', country: 'NOR', venue: 'Arendal og omegn kunstisbane', dateStr: '23. - 24.01.2027', deadline: '2027-01-17', deadlineStr: '17.01.2027', expired: false },
-            { id: 'isn-2', name: 'Veteran NM 2027 (iSonen)', country: 'NOR', venue: 'Fosenhallen, Bjugn', dateStr: '23. - 24.01.2027', deadline: '2027-01-17', deadlineStr: '17.01.2027', expired: false },
-            { id: 'isn-3', name: 'Norgescup nr. 5 (iSonen)', country: 'NOR', venue: 'Valle Hovin, Oslo', dateStr: '09. - 10.01.2027', deadline: '2027-01-03', deadlineStr: '03.01.2027', expired: false },
-            { id: 'isn-4', name: 'Gjesteklasse NC 5 (iSonen)', country: 'NOR', venue: 'Valle Hovin, Oslo', dateStr: '09. - 10.01.2027', deadline: '2027-01-03', deadlineStr: '03.01.2027', expired: false },
-            { id: 'isn-5', name: 'ASK-cupen 2027 (iSonen)', country: 'NOR', venue: 'Valle Hovin, Oslo', dateStr: '09.01.2027', deadline: '2027-01-04', deadlineStr: '04.01.2027', expired: false },
-            { id: 'isn-6', name: 'Klubbløp nr. 7 - BØSK (iSonen)', country: 'NOR', venue: 'Fosenhallen, Bjugn', dateStr: '06.01.2027', deadline: '2027-01-06', deadlineStr: '06.01.2027', expired: false },
-            { id: 'c1', name: 'Masters Sprint Games 2027', country: 'SWE', venue: 'Ruddalens Skrinnaroval', dateStr: '06. - 07.02.2027', deadline: '2027-01-31', deadlineStr: '31.01.2027', expired: false },
-            { id: 'isn-7', name: 'Romjulsløpet 2026 - AVLYST (iSonen)', country: 'NOR', venue: 'Arendal', dateStr: '27.12.2026', deadline: '2026-12-20', deadlineStr: '20.12.2026', expired: true },
-            { id: 'isn-8', name: 'Norgescup nr. 4 (iSonen)', country: 'SWE', venue: 'Ruddalens Skrinnaroval, Göteborg', dateStr: '12. - 13.12.2026', deadline: '2026-12-06', deadlineStr: '06.12.2026', expired: true },
-            { id: 'isn-9', name: 'Odalsskøyta 2026 (iSonen)', country: 'NOR', venue: 'Vikingskipet, Hamar', dateStr: '05. - 06.12.2026', deadline: '2026-11-29', deadlineStr: '29.11.2026', expired: true },
-            { id: 'isn-10', name: 'Norgescup nr. 3 (iSonen)', country: 'NOR', venue: 'Fosenhallen, Bjugn', dateStr: '28. - 29.11.2026', deadline: '2026-11-22', deadlineStr: '22.11.2026', expired: true },
-            { id: 'isn-11', name: 'Norgescup nr. 2 (iSonen)', country: 'NOR', venue: 'Vikingskipet, Hamar', dateStr: '14. - 15.11.2026', deadline: '2026-11-08', deadlineStr: '08.11.2026', expired: true },
-            { id: 'isn-12', name: 'Norgescup nr. 1 (iSonen)', country: 'NOR', venue: 'Sørmarka Arena, Stavanger', dateStr: '17. - 18.10.2026', deadline: '2026-10-11', deadlineStr: '11.10.2026', expired: true },
-            { id: 'isn-13', name: 'Stavanger Open (iSonen)', country: 'NOR', venue: 'Sørmarka Arena, Stavanger', dateStr: '03. - 04.10.2026', deadline: '2026-09-27', deadlineStr: '27.09.2026', expired: true },
-            { id: 'c3', name: 'Frillensee Cup', country: 'GER', venue: 'Max Aicher Arena', dateStr: '08. - 09.01.2027', deadline: '2026-12-21', deadlineStr: '21.12.2026', expired: true },
-            { id: 'c4', name: '3. Berlin-Pokal (C + Ma) + Überprüfungswettkampf', country: 'GER', venue: 'Sportforum-Berlin', dateStr: '09.01.2027', deadline: '2027-01-05', deadlineStr: '05.01.2027', expired: false }
+            { id: 'isn-1', name: 'NM Junior Sprint (iSonen)', country: 'NOR', venue: 'Arendal og omegn kunstisbane', dateStr: '23. - 24.01.2027', deadlineStr: '17.01.2027', expired: false },
+            { id: 'isn-2', name: 'Veteran NM 2027 (iSonen)', country: 'NOR', venue: 'Fosenhallen, Bjugn', dateStr: '23. - 24.01.2027', deadlineStr: '17.01.2027', expired: false },
+            { id: 'isn-3', name: 'Norgescup nr. 5 (iSonen)', country: 'NOR', venue: 'Valle Hovin, Oslo', dateStr: '09. - 10.01.2027', deadlineStr: '03.01.2027', expired: false },
+            { id: 'c1', name: 'Masters Sprint Games 2027', country: 'SWE', venue: 'Ruddalens Skrinnaroval', dateStr: '06. - 07.02.2027', deadlineStr: '31.01.2027', expired: false },
+            { id: 'c3', name: 'Frillensee Cup', country: 'GER', venue: 'Max Aicher Arena', dateStr: '08. - 09.01.2027', deadlineStr: '21.12.2026', expired: true }
         ];
 
         const SEED_SKATER = {
             id: 'skater-1',
             firstName: 'Lucas',
             lastName: 'Icasatti',
-            country: 'ARG',
+            country: 'NOR',
             province: '',
             club: 'Arendal Sk',
             birthday: '1981-05-14',
@@ -505,96 +370,61 @@
             competitions: [...SEED_COMPETITIONS],
             skaters: [SEED_SKATER],
             registrations: [
-                {
-                    id: 'reg-seed-1',
-                    compId: 'c1',
-                    skaterId: 'skater-1',
-                    skaterName: 'Lucas Icasatti',
-                    distances: ['500m', '1000m'],
-                    checkedIn: false
-                }
+                { id: 'reg-1', compId: 'c1', skaterId: 'skater-1', skaterName: 'Lucas Icasatti', distances: ['500m', '1000m'], checkedIn: false }
             ],
             activeSkaterId: 'skater-1'
         };
 
         async function initFirebase() {
-            const syncBanner = document.getElementById('sync-banner');
             try {
-                if (typeof __firebase_config === 'undefined') {
-                    throw new Error("Kjører i lokal demo-modus");
-                }
+                if (typeof __firebase_config === 'undefined') throw new Error('Local mode');
                 const firebaseConfig = JSON.parse(__firebase_config);
                 const app = initializeApp(firebaseConfig);
                 db = getFirestore(app);
                 auth = getAuth(app);
-
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else {
                     await signInAnonymously(auth);
                 }
-
                 currentUser = auth.currentUser;
                 if (!currentUser) return;
-
-                syncBanner.className = "bg-emerald-950/60 border-b border-emerald-800/70 px-4 py-1.5 text-center text-xs text-emerald-300 flex items-center justify-center gap-2";
-                syncBanner.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-400"></i><span>Tilkoblet skyen – endringer lagres automatisk</span>`;
-
                 setupListeners();
-            } catch (err) {
-                console.warn("Firebase ikke tilgjengelig, bruker lokal tilstand:", err.message);
-                syncBanner.className = "hidden";
+            } catch {
                 renderAll();
             }
         }
 
         function setupListeners() {
-            if (!db || !currentUser) return;
-
             const compRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'competitions');
-            onSnapshot(compRef, (snapshot) => {
-                if (snapshot.empty) {
-                    SEED_COMPETITIONS.forEach(comp => {
-                        setDoc(doc(compRef, comp.id), comp).catch(() => {});
-                    });
-                } else {
-                    state.competitions = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            onSnapshot(compRef, (snap) => {
+                if (!snap.empty) {
+                    state.competitions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     renderAll();
                 }
-            }, () => {
-                renderAll();
-            });
+            }, () => renderAll());
 
             const skatersRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'skaters');
-            onSnapshot(skatersRef, (snapshot) => {
-                if (snapshot.empty) {
-                    setDoc(doc(skatersRef, SEED_SKATER.id), SEED_SKATER).catch(() => {});
-                } else {
-                    state.skaters = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-                    if (!state.skaters.find(s => s.id === state.activeSkaterId)) {
-                        state.activeSkaterId = state.skaters[0]?.id;
-                    }
+            onSnapshot(skatersRef, (snap) => {
+                if (!snap.empty) {
+                    state.skaters = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     renderAll();
                 }
             }, () => {});
 
             const regRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'registrations');
-            onSnapshot(regRef, (snapshot) => {
-                if (snapshot.empty) {
-                    setDoc(doc(regRef, 'reg-seed-1'), state.registrations[0]).catch(() => {});
-                } else {
-                    state.registrations = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            onSnapshot(regRef, (snap) => {
+                if (!snap.empty) {
+                    state.registrations = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     renderAll();
                 }
             }, () => {});
         }
 
         function renderCountryOptions() {
-            const countrySel = document.getElementById('skater-country');
-            if (!countrySel) return;
-            countrySel.innerHTML = ALL_COUNTRIES.map(c => 
-                `<option value="${c.code}">${c.flag} ${c.name} (${c.code})</option>`
-            ).join('');
+            const sel = document.getElementById('skater-country');
+            if (!sel) return;
+            sel.innerHTML = ALL_COUNTRIES.map(c => `<option value="${c.code}">${c.flag} ${c.name} (${c.code})</option>`).join('');
         }
 
         function renderAll() {
@@ -608,43 +438,29 @@
         window.renderMyCompetitions = function() {
             const container = document.getElementById('my-competitions-list');
             const filter = document.getElementById('my-comp-filter').value;
+            const items = state.registrations.filter(r => filter === 'checked_in' ? r.checkedIn : filter === 'pending' ? !r.checkedIn : true);
 
-            const items = state.registrations.filter(reg => {
-                if (filter === 'checked_in') return reg.checkedIn;
-                if (filter === 'pending') return !reg.checkedIn;
-                return true;
-            });
-
-            if (items.length === 0) {
-                container.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">Ingen påmeldte løp funnet.</div>`;
+            if (!items.length) {
+                container.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">Ingen påmeldte løp.</div>`;
                 return;
             }
 
             container.innerHTML = items.map(reg => {
                 const comp = state.competitions.find(c => c.id === reg.compId);
                 if (!comp) return '';
-                const flag = FLAGS[comp.country] || '🏳️';
-                const distText = (reg.distances || []).join(', ');
-
                 return `
-                    <div class="p-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-zinc-700/40 transition-colors">
-                        <div class="min-w-0 flex-1">
-                            <p class="font-semibold text-white text-sm truncate">${comp.name}</p>
-                            <p class="text-xs text-zinc-400 mt-1 flex items-center gap-1.5 flex-wrap">
-                                <span>${flag} ${comp.venue}</span>
-                                <span class="text-zinc-500">/</span>
-                                <span>${comp.dateStr}</span>
-                            </p>
-                            <p class="text-[11px] text-sky-300 mt-1">
-                                <i class="fa-solid fa-user text-[10px] mr-1"></i>${reg.skaterName} &bull; ${distText}
-                            </p>
+                    <div class="p-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-slate-50">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-slate-900 text-sm truncate">${comp.name}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">${FLAGS[comp.country] || ''} ${comp.venue} / ${comp.dateStr}</p>
+                            <p class="text-[11px] text-sky-700 mt-1">${reg.skaterName} &bull; ${(reg.distances || []).join(', ')}</p>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            ${reg.checkedIn 
-                                ? `<span class="text-xs font-semibold text-emerald-300 bg-emerald-950/70 border border-emerald-700 px-2.5 py-1 rounded-full flex items-center gap-1"><i class="fa-solid fa-check"></i> Innsjekket</span>`
-                                : `<button onclick="toggleCheckIn('${reg.id}')" class="text-xs font-semibold text-sky-300 hover:text-sky-200 flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-zinc-700 transition-colors">Sjekk inn <i class="fa-solid fa-chevron-right text-[10px]"></i></button>`
+                            ${reg.checkedIn
+                                ? `<span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">Innsjekket</span>`
+                                : `<button onclick="toggleCheckIn('${reg.id}')" class="text-xs font-semibold text-[#0f2942] bg-sky-50 hover:bg-sky-100 border border-sky-200 px-2.5 py-1 rounded-lg">Sjekk inn</button>`
                             }
-                            <button onclick="unregisterCompetition('${reg.id}')" class="text-zinc-400 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-950/40 transition-colors" title="Meld av">
+                            <button onclick="unregisterCompetition('${reg.id}')" class="text-slate-400 hover:text-rose-600 p-1.5" title="Meld av">
                                 <i class="fa-regular fa-trash-can text-sm"></i>
                             </button>
                         </div>
@@ -655,61 +471,49 @@
 
         window.renderNewCompetitions = function() {
             const tbody = document.getElementById('new-competitions-list');
-            const search = (document.getElementById('new-comp-search').value || '').toLowerCase();
+            const q = (document.getElementById('new-comp-search').value || '').toLowerCase();
+            const list = state.competitions.filter(c => c.name.toLowerCase().includes(q) || c.venue.toLowerCase().includes(q));
 
-            const filtered = state.competitions.filter(c => {
-                return c.name.toLowerCase().includes(search) || c.venue.toLowerCase().includes(search);
-            });
-
-            tbody.innerHTML = filtered.map(comp => {
-                const flag = FLAGS[comp.country] || '🏳️';
-                const isRegistered = state.registrations.some(r => r.compId === comp.id);
-
-                let actionHtml = '';
-                if (comp.expired) {
-                    actionHtml = `<span class="text-[11px] font-bold text-rose-600 tracking-wide uppercase">Frist utløpt</span>`;
-                } else if (isRegistered) {
-                    actionHtml = `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">Påmeldt</span>`;
-                } else {
-                    actionHtml = `<button onclick="openRegisterModal('${comp.id}')" class="bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition-colors inline-flex items-center gap-1.5"><i class="fa-solid fa-right-to-bracket text-[11px]"></i> Meld på</button>`;
-                }
+            tbody.innerHTML = list.map(comp => {
+                const registered = state.registrations.some(r => r.compId === comp.id);
+                let action = `<button onclick="openRegisterModal('${comp.id}')" class="bg-[#0f2942] hover:bg-[#193b5c] text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Meld på</button>`;
+                if (comp.expired) action = `<span class="text-[11px] font-bold text-rose-600 uppercase">Frist utløpt</span>`;
+                else if (registered) action = `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">Påmeldt</span>`;
 
                 return `
-                    <tr class="hover:bg-zinc-700/40 transition-colors">
+                    <tr class="hover:bg-slate-50">
                         <td class="px-5 py-3">
-                            <p class="font-semibold text-zinc-100 text-sm">${comp.name}</p>
-                            <p class="text-xs text-zinc-400 mt-0.5">${flag} ${comp.venue} <span class="text-zinc-500 mx-1">/</span> ${comp.dateStr}</p>
+                            <p class="font-semibold text-slate-900 text-sm">${comp.name}</p>
+                            <p class="text-xs text-slate-500">${FLAGS[comp.country] || ''} ${comp.venue} / ${comp.dateStr}</p>
                         </td>
-                        <td class="px-3 py-3 text-xs font-medium text-sky-300 whitespace-nowrap">${comp.deadlineStr}</td>
-                        <td class="px-5 py-3 text-right whitespace-nowrap">${actionHtml}</td>
+                        <td class="px-3 py-3 text-xs font-medium text-slate-600 whitespace-nowrap">${comp.deadlineStr}</td>
+                        <td class="px-5 py-3 text-right whitespace-nowrap">${action}</td>
                     </tr>
                 `;
             }).join('');
         };
 
         window.renderSkaterSelector = function() {
-            const sel1 = document.getElementById('skater-selector');
-            const sel2 = document.getElementById('reg-skater-select');
-            const options = state.skaters.map(s => `<option value="${s.id}" ${s.id === state.activeSkaterId ? 'selected' : ''}>${s.firstName} ${s.lastName} (${s.ageGroup || 'SEN'})</option>`).join('');
-            sel1.innerHTML = options;
-            if (sel2) sel2.innerHTML = options;
+            const opts = state.skaters.map(s => `<option value="${s.id}" ${s.id === state.activeSkaterId ? 'selected' : ''}>${s.firstName} ${s.lastName} (${s.ageGroup || 'SEN'})</option>`).join('');
+            document.getElementById('skater-selector').innerHTML = opts;
+            const regSel = document.getElementById('reg-skater-select');
+            if (regSel) regSel.innerHTML = opts;
         };
 
         window.populateSkaterForm = function() {
-            const skater = state.skaters.find(s => s.id === state.activeSkaterId);
-            if (!skater) return;
-
-            document.getElementById('skater-firstName').value = skater.firstName || '';
-            document.getElementById('skater-lastName').value = skater.lastName || '';
-            document.getElementById('skater-country').value = skater.country || 'NOR';
-            document.getElementById('skater-province').value = skater.province || '';
-            document.getElementById('skater-club').value = skater.club || '';
-            document.getElementById('skater-birthday').value = skater.birthday || '';
-            document.getElementById('skater-ageGroup').value = skater.ageGroup || '';
-            document.getElementById('skater-gender').value = skater.gender || 'M';
-            document.getElementById('skater-master').checked = !!skater.master;
-
-            document.getElementById('nav-username').textContent = `${skater.firstName} ${skater.lastName}`;
+            const s = state.skaters.find(x => x.id === state.activeSkaterId);
+            if (!s) return;
+            document.getElementById('skater-firstName').value = s.firstName || '';
+            document.getElementById('skater-lastName').value = s.lastName || '';
+            document.getElementById('skater-country').value = s.country || 'NOR';
+            document.getElementById('skater-province').value = s.province || '';
+            document.getElementById('skater-club').value = s.club || '';
+            document.getElementById('skater-birthday').value = s.birthday || '';
+            document.getElementById('skater-ageGroup').value = s.ageGroup || '';
+            document.getElementById('skater-gender').value = s.gender || 'M';
+            document.getElementById('skater-master').checked = !!s.master;
+            document.getElementById('nav-username').textContent = `${s.firstName} ${s.lastName}`;
+            document.getElementById('nav-initials').textContent = `${(s.firstName || 'L')[0]}${(s.lastName || 'S')[0]}`.toUpperCase();
         };
 
         window.selectSkater = function(id) {
@@ -718,24 +522,11 @@
         };
 
         window.openNewSkaterForm = function() {
-            const newId = 'skater-' + Date.now();
-            const newSkater = {
-                id: newId,
-                firstName: 'Ny',
-                lastName: 'Løper',
-                country: 'NOR',
-                province: '',
-                club: 'Arendal Sk',
-                birthday: '2005-01-01',
-                ageGroup: 'Senior',
-                gender: 'M',
-                master: false
-            };
-            state.skaters.push(newSkater);
-            state.activeSkaterId = newId;
-            renderSkaterSelector();
-            populateSkaterForm();
-            showToast('Ny løper opprettet. Fyll inn detaljer og klikk Lagre.', 'info');
+            const id = 'skater-' + Date.now();
+            state.skaters.push({ id, firstName: 'Ny', lastName: 'Løper', country: 'NOR', province: '', club: 'Arendal Sk', birthday: '2005-01-01', ageGroup: 'Senior', gender: 'M', master: false });
+            state.activeSkaterId = id;
+            renderAll();
+            showToast('Ny løper lagt til.', 'info');
         };
 
         window.calculateAgeGroup = function() {
@@ -743,20 +534,13 @@
             const gender = document.getElementById('skater-gender').value;
             const isMaster = document.getElementById('skater-master').checked;
             if (!bday) return;
-
-            const birthYear = new Date(bday).getFullYear();
-            const age = 2027 - birthYear;
+            const age = 2027 - new Date(bday).getFullYear();
             const prefix = gender === 'K' ? 'L' : 'M';
-
-            let group = '';
-            if (isMaster && age >= 30) {
-                const bracket = Math.floor(age / 5) * 5;
-                group = `${prefix}${bracket}`;
-            } else if (age < 12) group = 'Rekrutt';
+            let group = 'Senior';
+            if (isMaster && age >= 30) group = `${prefix}${Math.floor(age / 5) * 5}`;
+            else if (age < 12) group = 'Rekrutt';
             else if (age < 16) group = 'Junior C';
             else if (age < 19) group = 'Junior B/A';
-            else group = 'Senior';
-
             document.getElementById('skater-ageGroup').value = group;
         };
 
@@ -774,21 +558,13 @@
                 gender: document.getElementById('skater-gender').value,
                 master: document.getElementById('skater-master').checked
             };
-
             const idx = state.skaters.findIndex(s => s.id === updated.id);
             if (idx >= 0) state.skaters[idx] = updated;
-            else state.skaters.push(updated);
-
             if (db && currentUser) {
-                try {
-                    await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'skaters', updated.id), updated);
-                } catch (err) {
-                    console.error(err);
-                }
+                try { await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'skaters', updated.id), updated); } catch {}
             }
-
             renderAll();
-            showToast(`Profil lagret for ${updated.firstName} ${updated.lastName}!`, 'success');
+            showToast('Profil lagret.', 'success');
         };
 
         window.openRegisterModal = function(compId) {
@@ -806,98 +582,60 @@
             const compId = document.getElementById('reg-comp-id').value;
             const skaterId = document.getElementById('reg-skater-select').value;
             const skater = state.skaters.find(s => s.id === skaterId);
-            const checkedBoxes = [...document.querySelectorAll('input[name="distances"]:checked')].map(el => el.value);
+            const distances = [...document.querySelectorAll('input[name="distances"]:checked')].map(el => el.value);
+            if (!distances.length) return showToast('Velg minst én distanse.', 'error');
 
-            if (checkedBoxes.length === 0) {
-                showToast('Velg minst én distanse for å melde deg på.', 'error');
-                return;
-            }
-
-            const newReg = {
-                id: 'reg-' + Date.now(),
-                compId,
-                skaterId,
-                skaterName: skater ? `${skater.firstName} ${skater.lastName}` : 'Ukjent',
-                distances: checkedBoxes,
-                checkedIn: false
-            };
-
-            state.registrations.push(newReg);
-
+            const reg = { id: 'reg-' + Date.now(), compId, skaterId, skaterName: skater ? `${skater.firstName} ${skater.lastName}` : 'Løper', distances, checkedIn: false };
+            state.registrations.push(reg);
             if (db && currentUser) {
-                try {
-                    await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'registrations', newReg.id), newReg);
-                } catch (err) {
-                    console.error(err);
-                }
+                try { await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'registrations', reg.id), reg); } catch {}
             }
-
             closeModal('register-modal');
             renderAll();
-            showToast('Påmelding bekreftet!', 'success');
+            showToast('Påmelding bekreftet.', 'success');
         };
 
-        window.toggleCheckIn = async function(regId) {
-            const reg = state.registrations.find(r => r.id === regId);
+        window.toggleCheckIn = async function(id) {
+            const reg = state.registrations.find(r => r.id === id);
             if (!reg) return;
             reg.checkedIn = true;
-
             if (db && currentUser) {
-                try {
-                    await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'registrations', regId), { checkedIn: true });
-                } catch (err) {
-                    console.error(err);
-                }
+                try { await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'registrations', id), { checkedIn: true }); } catch {}
             }
-
             renderAll();
-            showToast('Innsjekk fullført! Lykke til med løpet.', 'success');
+            showToast('Innsjekket.', 'success');
         };
 
-        window.unregisterCompetition = async function(regId) {
-            state.registrations = state.registrations.filter(r => r.id !== regId);
-
+        window.unregisterCompetition = async function(id) {
+            state.registrations = state.registrations.filter(r => r.id !== id);
             if (db && currentUser) {
-                try {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'registrations', regId));
-                } catch (err) {
-                    console.error(err);
-                }
+                try { await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'registrations', id)); } catch {}
             }
-
             renderAll();
-            showToast('Du er meldt av løpet.', 'info');
+            showToast('Meldt av løpet.', 'info');
         };
 
         window.createCompetition = async function(e) {
             e.preventDefault();
-            const rawDate = document.getElementById('new-comp-deadline').value;
-            const [y, m, d] = rawDate.split('-');
-            const newComp = {
+            const raw = document.getElementById('new-comp-deadline').value;
+            const [y, m, d] = raw.split('-');
+            const comp = {
                 id: 'c-' + Date.now(),
                 name: document.getElementById('new-comp-name').value.trim(),
                 country: document.getElementById('new-comp-country').value,
                 venue: document.getElementById('new-comp-venue').value.trim(),
                 dateStr: document.getElementById('new-comp-date').value.trim(),
-                deadline: rawDate,
                 deadlineStr: `${d}.${m}.${y}`,
                 expired: false
             };
-
-            state.competitions.unshift(newComp);
-
+            state.competitions.unshift(comp);
             if (db && currentUser) {
-                try {
-                    await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'competitions', newComp.id), newComp);
-                } catch (err) {
-                    console.warn("Lagret lokalt:", err.code);
-                }
+                try { await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'competitions', comp.id), comp); } catch {}
             }
-
             closeModal('create-comp-modal');
             e.target.reset();
             renderAll();
-            showToast(`Stevnet "${newComp.name}" er opprettet!`, 'success');
+            showToast('Nytt løp opprettet.', 'success');
         };
 
         window.openModal = function(id) {
@@ -913,41 +651,26 @@
         };
 
         window.markMessagesRead = function() {
-            const badge = document.getElementById('msg-badge');
-            if (badge) badge.classList.add('hidden');
+            document.getElementById('msg-badge').classList.add('hidden');
             closeModal('messages-modal');
-            showToast('Melding markert som lest.', 'info');
         };
 
-        window.scrollToSkaters = function() {
-            document.getElementById('skaters-section').scrollIntoView({ behavior: 'smooth' });
+        window.scrollToSection = function(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
         };
 
-        window.handleLogoutClick = async function() {
-            showToast('Du er logget ut (demo-økt tilbakestilles ikke).', 'info');
-        };
-
-        window.showToast = function(message, type = 'success') {
+        window.showToast = function(msg, type = 'success') {
             const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            let bg = 'bg-emerald-600';
-            let icon = 'fa-circle-check';
-            if (type === 'error') { bg = 'bg-rose-600'; icon = 'fa-circle-exclamation'; }
-            if (type === 'info') { bg = 'bg-neutral-800'; icon = 'fa-circle-info'; }
-
-            toast.className = `${bg} text-white px-4 py-3 rounded-lg shadow-xl flex items-center gap-3 text-sm font-medium toast-enter border border-white/10`;
-            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
-
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
+            const el = document.createElement('div');
+            const color = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600';
+            el.className = `${color} text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium toast-enter`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3000);
         };
 
         window.onload = function() {
+            renderAll();
             initFirebase();
         };
     </script>
